@@ -1,0 +1,37 @@
+import SwiftUI
+
+/// كل وجهات التنقّل في التطبيق، بنفس ترتيب البروتوتايب.
+enum Route: Hashable {
+    // مسار «مررت بموقف أريد فهمه»
+    case area
+    case situation
+    case details
+    case feelings
+    case result
+
+    // مسار «رسالة أريد فهمها»
+    case message
+
+    // مسار «أكتب ما حدث بكلماتي»
+    case writeFree
+    case freeWritingAnalysis
+
+    case history
+    case settings
+
+    @ViewBuilder
+    var destination: some View {
+        switch self {
+        case .area: AreaView()
+        case .situation: SituationView()
+        case .details: DetailsView()
+        case .feelings: FeelingsView()
+        case .result: ResultView()
+        case .message: MessageView()
+        case .writeFree: WriteFreeView()
+        case .freeWritingAnalysis: FreeWritingAnalysisView()
+        case .history: HistoryView()
+        case .settings: SettingsView()
+        }
+    }
+}

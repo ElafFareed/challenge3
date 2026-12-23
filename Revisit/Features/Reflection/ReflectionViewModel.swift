@@ -52,4 +52,12 @@ final class ReflectionViewModel {
 
         isLoading = false
     }
+    func reset() {
+        area = nil
+        situation = nil
+        details = ""
+        feelings = []
+        reflection = nil
+        errorMessage = nil
+    }
 }

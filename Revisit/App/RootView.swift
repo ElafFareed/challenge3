@@ -34,6 +34,12 @@ struct RootView: View {
             .environment(router)
             .environment(reflectionViewModel)
             .environment(freeWritingViewModel)
+            .onChange(of: router.path) {
+                if router.path.isEmpty {
+                    reflectionViewModel.reset()
+                    freeWritingViewModel.reset()
+                }
+            }
         }
     }
 }

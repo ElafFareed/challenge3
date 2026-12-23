@@ -28,4 +28,18 @@ struct ReflectionViewModelTests {
         #expect(viewModel.errorMessage == nil)
         #expect(viewModel.isLoading == false)
     }
+    @Test func resetClearsAnswers() async {
+        let viewModel = ReflectionViewModel()
+        viewModel.area = "العمل"
+        viewModel.details = "تفاصيل"
+        viewModel.toggleFeeling("قلق")
+        await viewModel.generateReflection()
+
+        viewModel.reset()
+
+        #expect(viewModel.area == nil)
+        #expect(viewModel.details.isEmpty)
+        #expect(viewModel.feelings.isEmpty)
+        #expect(viewModel.reflection == nil)
+    }
 }

@@ -28,4 +28,14 @@ struct FreeWritingViewModelTests {
         #expect(viewModel.errorMessage == nil)
         #expect(viewModel.isLoading == false)
     }
+    @Test func resetClearsText() async {
+        let viewModel = FreeWritingViewModel()
+        viewModel.text = "صار موقف"
+        await viewModel.analyze()
+
+        viewModel.reset()
+
+        #expect(viewModel.text.isEmpty)
+        #expect(viewModel.analysis == nil)
+    }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @State private var router = AppRouter()
+    @State private var reflectionViewModel = ReflectionViewModel()
     @State private var showSplash = true
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
 
@@ -30,6 +31,7 @@ struct RootView: View {
                     }
             }
             .environment(router)
+            .environment(reflectionViewModel)
         }
     }
 }

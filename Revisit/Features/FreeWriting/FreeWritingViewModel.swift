@@ -40,4 +40,9 @@ final class FreeWritingViewModel {
 
         isLoading = false
     }
+    func reset() {
+        text = ""
+        analysis = nil
+        errorMessage = nil
+    }
 }

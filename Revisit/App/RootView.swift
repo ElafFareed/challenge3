@@ -4,6 +4,7 @@ struct RootView: View {
     @State private var router = AppRouter()
     @State private var reflectionViewModel = ReflectionViewModel()
     @State private var freeWritingViewModel = FreeWritingViewModel()
+    @State private var messageAnalysisViewModel = MessageAnalysisViewModel()
     @State private var showSplash = true
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
 
@@ -34,10 +35,12 @@ struct RootView: View {
             .environment(router)
             .environment(reflectionViewModel)
             .environment(freeWritingViewModel)
+            .environment(messageAnalysisViewModel)
             .onChange(of: router.path) {
                 if router.path.isEmpty {
                     reflectionViewModel.reset()
                     freeWritingViewModel.reset()
+                    messageAnalysisViewModel.reset()
                 }
             }
         }

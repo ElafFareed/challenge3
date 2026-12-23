@@ -1,0 +1,111 @@
+{
+    "type": "object",
+    "properties": {
+        "status": {
+            "type": "string",
+            "enum": [
+                "ok",
+                "insufficient_information",
+                "safety_support"
+            ]
+        },
+        "limitations": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "user_notice": {
+            "type": "string"
+        },
+        "summary": {
+            "type": "string"
+        },
+        "reported_emotions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "possible_emotions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "emotion": {
+                        "type": "string"
+                    },
+                    "supporting_factors": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "emotion",
+                    "supporting_factors"
+                ],
+                "additionalProperties": false
+            }
+        },
+        "reported_physical_sensations": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "related_factors": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "possible_needs": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "readings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": "string"
+                    },
+                    "supporting_factors": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "perspective": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "text",
+                    "supporting_factors",
+                    "perspective"
+                ],
+                "additionalProperties": false
+            },
+            "maxItems": 3
+        }
+    },
+    "required": [
+        "status",
+        "limitations",
+        "user_notice",
+        "summary",
+        "reported_emotions",
+        "possible_emotions",
+        "reported_physical_sensations",
+        "related_factors",
+        "possible_needs",
+        "readings"
+    ],
+    "additionalProperties": false
+}

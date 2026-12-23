@@ -1,0 +1,49 @@
+{
+    "type": "object",
+    "properties": {
+        "status": {
+            "type": "string",
+            "enum": [
+                "ok",
+                "insufficient_information",
+                "safety_support"
+            ]
+        },
+        "limitations": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "user_notice": {
+            "type": "string"
+        },
+        "understood_intention": {
+            "type": "string"
+        },
+        "response_type": {
+            "type": "string",
+            "enum": [
+                "reply",
+                "clarifying_question",
+                "none"
+            ]
+        },
+        "tone": {
+            "type": "string"
+        },
+        "suggested_response": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "status",
+        "limitations",
+        "user_notice",
+        "understood_intention",
+        "response_type",
+        "tone",
+        "suggested_response"
+    ],
+    "additionalProperties": false
+}

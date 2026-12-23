@@ -171,7 +171,7 @@ class TestRevisitAPI(unittest.TestCase):
             "limitations": [],
             "user_notice": "",
             "understood_intention": "رفض الدعوة",
-            "response_type": "refusal",
+            "response_type": "reply",
             "tone": "ودي",
             "suggested_response": "شكرًا على دعوتك، ما أقدر أطلع اليوم."
         }

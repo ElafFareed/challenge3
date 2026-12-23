@@ -1,8 +1,25 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from groq import APIError
 from pydantic import BaseModel, ValidationError
 
 from Backend.services.groq_service import GroqService
+
+from Backend.services.request_validator import (
+    enforce_request_rules,
+    AIRequestValidationError
+)
+
+from Backend.services.response_validator import (
+    enforce_application_rules,
+    enforce_regeneration_rules
+)
+
+from Backend.prompts.prompt_loader import (
+    load_prompt,
+    PROMPT_VERSION
+)
 
 from Backend.schemas.ai_models import (
     AIReflectionRequest,
@@ -15,17 +32,10 @@ from Backend.schemas.ai_models import (
     AISuggestedResponse,
 )
 
-from Backend.prompts.integration_prompts import (
-    SITUATION_PROMPT,
-    MESSAGE_PROMPT,
-    EMOTION_PROMPT,
-    RESPONSE_PROMPT,
-)
-
 
 app = FastAPI(
     title="Revisit AI Backend",
-    version="0.1.0"
+    version="0.2.0"
 )
 
 
@@ -33,12 +43,27 @@ app = FastAPI(
 # Health Check
 # ==================================================
 
+@app.exception_handler(RequestValidationError)
+async def request_validation_error(
+    request: Request,
+    exc: RequestValidationError
+):
+
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": "Invalid request data."
+        }
+    )
+
+
 @app.get("/health")
 async def health():
 
     return {
         "status": "ok",
-        "service": "Revisit AI Backend"
+        "service": "Revisit AI Backend",
+        "prompt_version": PROMPT_VERSION
     }
 
 
@@ -48,22 +73,61 @@ async def health():
 
 async def process_ai_request(
     request: BaseModel,
-    prompt: str,
+    task: str,
     response_model: type[BaseModel]
 ):
 
     try:
 
+        user_input = request.model_dump(
+            exclude_none=True
+        )
+
+        try:
+
+            enforce_request_rules(task, user_input)
+
+        except AIRequestValidationError:
+
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid or excessive AI input."
+            )
+
+        system_prompt, user_prompt = load_prompt(
+            task,
+            user_input
+        )
+
         service = GroqService()
 
         result = await service.generate_json(
-            system_prompt=prompt,
-            user_input=request.model_dump(exclude_none=True),
+
+            system_prompt=system_prompt,
+            user_input=user_input,
+            user_prompt=user_prompt,
+
             schema_name=response_model.__name__,
             schema=response_model.model_json_schema()
         )
 
-        return response_model.model_validate(result)
+        validated_response = response_model.model_validate(
+            result
+        )
+
+        enforce_application_rules(
+            validated_response.model_dump(),
+            task
+        )
+
+        if task == "situation":
+
+            enforce_regeneration_rules(
+                validated_response.model_dump(),
+                user_input.get("rejected_readings")
+            )
+
+        return validated_response
 
     except APIError:
 
@@ -92,7 +156,7 @@ async def generate_reflection(request: AIReflectionRequest):
 
     return await process_ai_request(
         request,
-        SITUATION_PROMPT,
+        "situation",
         AIReflectionResponse
     )
 
@@ -109,7 +173,7 @@ async def analyze_message(request: AIMessageRequest):
 
     return await process_ai_request(
         request,
-        MESSAGE_PROMPT,
+        "message",
         AIMessageResponse
     )
 
@@ -126,7 +190,7 @@ async def analyze_emotions(request: AIEmotionRequest):
 
     return await process_ai_request(
         request,
-        EMOTION_PROMPT,
+        "emotion",
         AIEmotionResponse
     )
 
@@ -145,6 +209,6 @@ async def generate_response(
 
     return await process_ai_request(
         request,
-        RESPONSE_PROMPT,
+        "response",
         AISuggestedResponse
     )

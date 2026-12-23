@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -10,7 +11,11 @@ class AIModel(BaseModel):
 
 
 class AIResponseBase(AIModel):
-    status: str
+    status: Literal[
+        "ok",
+        "insufficient_information",
+        "safety_support"
+    ]
     limitations: list[str]
     user_notice: str
 
@@ -127,6 +132,10 @@ class AISuggestedResponseRequest(AIModel):
 class AISuggestedResponse(AIResponseBase):
 
     understood_intention: str
-    response_type: str
+    response_type: Literal[
+        "reply",
+        "clarifying_question",
+        "none"
+    ]
     tone: str
     suggested_response: str

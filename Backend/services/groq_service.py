@@ -15,8 +15,16 @@ class GroqService:
         system_prompt: str,
         user_input: dict,
         schema_name: str,
-        schema: dict
+        schema: dict,
+        user_prompt: str | None = None
     ) -> dict:
+
+        if user_prompt is None:
+
+            user_prompt = json.dumps(
+                user_input,
+                ensure_ascii=False
+            )
 
         async with AsyncGroq(
             api_key=self.settings.groq_api_key,
@@ -25,6 +33,7 @@ class GroqService:
         ) as client:
 
             completion = await client.chat.completions.create(
+
                 model=self.settings.groq_model,
 
                 messages=[
@@ -34,16 +43,17 @@ class GroqService:
                     },
                     {
                         "role": "user",
-                        "content": json.dumps(
-                            user_input,
-                            ensure_ascii=False
-                        )
+                        "content": user_prompt
                     }
                 ],
 
-                temperature=0.2,
-                reasoning_effort="low",
-                max_completion_tokens=4096,
+                # Tested generation settings
+
+                max_completion_tokens=8192,
+                reasoning_effort="medium",
+                reasoning_format="hidden",
+
+                # Strict structured output
 
                 response_format={
                     "type": "json_schema",
@@ -58,16 +68,22 @@ class GroqService:
         choice = completion.choices[0]
 
         if choice.finish_reason != "stop":
-            raise RuntimeError("AI response did not finish normally.")
+            raise RuntimeError(
+                "AI response did not finish normally."
+            )
 
         content = choice.message.content
 
         if not content:
-            raise RuntimeError("AI returned an empty response.")
+            raise RuntimeError(
+                "AI returned an empty response."
+            )
 
         result = json.loads(content)
 
         if not isinstance(result, dict):
-            raise ValueError("AI response must be a JSON object.")
+            raise ValueError(
+                "AI response must be a JSON object."
+            )
 
         return result

@@ -7,23 +7,15 @@ struct DetailsView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        VStack(alignment: .leading, spacing: 20) {
-            Text("ما الذي حدث؟").font(.revisitTitle)
-            Text("اكتبي التفاصيل التي ترغبين في تذكّرها.")
-                .font(.revisitBody)
-                .foregroundStyle(.secondary)
-            TextEditor(text: $viewModel.details)
-                .frame(minHeight: 180)
-                .padding(8)
-                .background(Color.secondary.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-            Button("التالي") { router.push(.feelings) }
-                .buttonStyle(.borderedProminent)
-            Spacer()
+        StepScreen("تفاصيل أكثر", step: 3) {
+            Text("اختياري: اكتب ما قيل، أو أي تفاصيل تتذكرها.")
+                .appText(.body)
+            TextField("مثال: قال المشرف أمام الجميع…", text: $viewModel.details, axis: .vertical)
+                .appText(.body)
+                .lineLimit(6...)
+                .appCard(radius: 22)
+            PrimaryButton("التالي") { router.push(.feelings) }
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.revisitBackground)
     }
 }
 
@@ -31,4 +23,5 @@ struct DetailsView: View {
     NavigationStack { DetailsView() }
         .environment(AppRouter())
         .environment(ReflectionViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

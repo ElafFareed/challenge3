@@ -4,34 +4,28 @@ struct SituationView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
-    private let situations = ["حدث خلاف", "شعرت بالتجاهل", "واجهت ضغطًا", "تلقيت خبرًا", "حدث شيء آخر"]
+    private let situations = [
+        "تغيّرت الخطة فجأة",
+        "كلام لم أفهم المقصود منه",
+        "طلب أو مهمة جديدة",
+        "مكان مزدحم أو صاخب",
+        "موقف آخر"
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("ما نوع الموقف؟").font(.revisitTitle)
+        StepScreen("ماذا حدث؟", step: 2) {
             ForEach(situations, id: \.self) { situation in
-                Button {
+                SelectionCard(
+                    LocalizedStringKey(situation),
+                    size: .wide,
+                    isSelected: viewModel.situation == situation
+                ) {
                     viewModel.situation = situation
-                } label: {
-                    HStack {
-                        Text(situation)
-                        Spacer()
-                        if viewModel.situation == situation { Image(systemName: "checkmark.circle.fill") }
-                    }
-                    .padding()
-                    .background(viewModel.situation == situation ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .buttonStyle(.plain)
             }
-            Button("التالي") { router.push(.details) }
-                .buttonStyle(.borderedProminent)
+            PrimaryButton("التالي") { router.push(.details) }
                 .disabled(viewModel.situation == nil)
-            Spacer()
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.revisitBackground)
     }
 }
 
@@ -39,4 +33,5 @@ struct SituationView: View {
     NavigationStack { SituationView() }
         .environment(AppRouter())
         .environment(ReflectionViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

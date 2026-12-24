@@ -4,34 +4,20 @@ struct AreaView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
-    private let areas = ["العمل", "العائلة", "الأصدقاء", "العلاقات", "الدراسة", "أمر آخر"]
+    private let areas = ["العمل", "الدراسة", "العائلة", "الأصدقاء", "مكان عام", "على الجوال", "مكان آخر"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("ما المجال المرتبط بالموقف؟").font(.revisitTitle)
-            ForEach(areas, id: \.self) { area in
-                Button {
-                    viewModel.area = area
-                } label: {
-                    HStack {
-                        Text(area)
-                        Spacer()
-                        if viewModel.area == area { Image(systemName: "checkmark.circle.fill") }
+        StepScreen("أين حدث الموقف؟", step: 1) {
+            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                ForEach(areas, id: \.self) { area in
+                    SelectionCard(LocalizedStringKey(area), isSelected: viewModel.area == area) {
+                        viewModel.area = area
                     }
-                    .padding()
-                    .background(viewModel.area == area ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .buttonStyle(.plain)
             }
-            Button("التالي") { router.push(.situation) }
-                .buttonStyle(.borderedProminent)
+            PrimaryButton("التالي") { router.push(.situation) }
                 .disabled(viewModel.area == nil)
-            Spacer()
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.revisitBackground)
     }
 }
 
@@ -39,4 +25,5 @@ struct AreaView: View {
     NavigationStack { AreaView() }
         .environment(AppRouter())
         .environment(ReflectionViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

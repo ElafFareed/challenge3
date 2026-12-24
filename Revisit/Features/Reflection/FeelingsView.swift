@@ -4,37 +4,26 @@ struct FeelingsView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
-    private let feelings = ["قلق", "حزن", "غضب", "ارتباك", "خيبة أمل", "راحة", "فرح", "امتنان"]
+    private let feelings = ["مرتبك", "محرج", "متوتر", "غاضب", "حزين", "مرهق", "مرتاح", "لم يسمعني أحد"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("ما المشاعر التي رافقتك؟").font(.revisitTitle)
-            Text("يمكنك اختيار أكثر من شعور.")
-                .font(.revisitBody)
-                .foregroundStyle(.secondary)
-            ForEach(feelings, id: \.self) { feeling in
-                Button {
-                    viewModel.toggleFeeling(feeling)
-                } label: {
-                    HStack {
-                        Text(feeling)
-                        Spacer()
-                        Image(systemName: viewModel.feelings.contains(feeling) ? "checkmark.circle.fill" : "circle")
+        StepScreen("ماذا شعرت وقتها؟", step: 4) {
+            Text("اختر كل ما يناسب، حتى لو بدا متناقضًا.")
+                .appText(.body)
+            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                ForEach(feelings, id: \.self) { feeling in
+                    SelectionCard(
+                        LocalizedStringKey(feeling),
+                        size: .emotion,
+                        isSelected: viewModel.feelings.contains(feeling)
+                    ) {
+                        viewModel.toggleFeeling(feeling)
                     }
-                    .padding()
-                    .background(viewModel.feelings.contains(feeling) ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .buttonStyle(.plain)
             }
-            Button("عرض النتيجة") { router.push(.result) }
-                .buttonStyle(.borderedProminent)
+            PrimaryButton("عرض ما فهمناه") { router.push(.result) }
                 .disabled(viewModel.feelings.isEmpty)
-            Spacer()
         }
-        .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.revisitBackground)
     }
 }
 
@@ -42,4 +31,5 @@ struct FeelingsView: View {
     NavigationStack { FeelingsView() }
         .environment(AppRouter())
         .environment(ReflectionViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

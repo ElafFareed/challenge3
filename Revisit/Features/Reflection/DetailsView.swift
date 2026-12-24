@@ -1,13 +1,27 @@
 import SwiftUI
 
 struct DetailsView: View {
+    @Environment(ReflectionViewModel.self) private var viewModel
+    @Environment(AppRouter.self) private var router
+
     var body: some View {
-        // TODO: استبدلي هذه الشاشة المؤقتة بتصميم «التفاصيل» من Sketch.
-        PlaceholderScreen(title: "التفاصيل", next: [("التالي", .feelings)])
+        @Bindable var viewModel = viewModel
+
+        StepScreen("تفاصيل أكثر", step: 3) {
+            Text("اختياري: اكتب ما قيل، أو أي تفاصيل تتذكرها.")
+                .appText(.body)
+            TextField("مثال: قال المشرف أمام الجميع…", text: $viewModel.details, axis: .vertical)
+                .appText(.body)
+                .lineLimit(6...)
+                .appCard(radius: 22)
+            PrimaryButton("التالي") { router.push(.feelings) }
+        }
     }
 }
 
 #Preview {
     NavigationStack { DetailsView() }
         .environment(AppRouter())
+        .environment(ReflectionViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

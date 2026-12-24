@@ -1,13 +1,26 @@
 import SwiftUI
 
 struct WriteFreeView: View {
+    @Environment(FreeWritingViewModel.self) private var viewModel
+    @Environment(AppRouter.self) private var router
+
     var body: some View {
-        // TODO: استبدلي هذه الشاشة المؤقتة بتصميم «أكتب ما حدث بكلماتي» من Sketch.
-        PlaceholderScreen(title: "أكتب ما حدث بكلماتي", next: [("حلّل", .freeWritingAnalysis)])
+        @Bindable var viewModel = viewModel
+
+        StepScreen("أكتب ما حدث بكلماتي") {
+            TextField("اكتب ما حدث…", text: $viewModel.text, axis: .vertical)
+                .appText(.body)
+                .lineLimit(8...)
+                .appCard(radius: 22)
+            PrimaryButton("التالي") { router.push(.freeWritingAnalysis) }
+                .disabled(!viewModel.canAnalyze)
+        }
     }
 }
 
 #Preview {
     NavigationStack { WriteFreeView() }
         .environment(AppRouter())
+        .environment(FreeWritingViewModel())
+        .environment(\.layoutDirection, .rightToLeft)
 }

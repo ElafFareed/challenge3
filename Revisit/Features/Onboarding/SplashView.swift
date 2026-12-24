@@ -205,6 +205,20 @@ private struct LogoDrawing {
     }
 }
 
-#Preview {
-    SplashView()
+#Preview("هادئ") {
+    let store = UserDefaults(suiteName: "preview-calm")!
+    let _ = store.set(AppTheme.calm.rawValue, forKey: "appTheme")
+    SplashView().defaultAppStorage(store)
+}
+
+#Preview("جليدي") {
+    let store = UserDefaults(suiteName: "preview-ice")!
+    let _ = store.set(AppTheme.ice.rawValue, forKey: "appTheme")
+    SplashView().defaultAppStorage(store)
+}
+
+#Preview("ليلي") {
+    let store = UserDefaults(suiteName: "preview-night")!
+    let _ = store.set(AppTheme.night.rawValue, forKey: "appTheme")
+    SplashView().defaultAppStorage(store)
 }

@@ -1,0 +1,158 @@
+import SwiftUI
+
+enum AppSpacing {
+    static let xs: CGFloat = 8
+    static let s: CGFloat = 12
+    static let m: CGFloat = 16
+    static let l: CGFloat = 20
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+    static let screenSide: CGFloat = 26
+}
+
+/// PrimaryButton("التالي") { ... }
+/// PrimaryButton("إلغاء", kind: .secondary) { ... }
+struct PrimaryButton: View {
+    enum Kind { case primary, secondary, brand, danger }
+
+    let title: LocalizedStringKey
+    var icon: String?
+    var kind: Kind
+    let action: () -> Void
+
+    @Environment(\.appTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    init(
+        _ title: LocalizedStringKey,
+        icon: String? = nil,
+        kind: Kind = .primary,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.icon = icon
+        self.kind = kind
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppSpacing.xs) {
+                if let icon { Image(systemName: icon) }
+                Text(title).appText(kind == .secondary ? .option : .button)
+            }
+            .foregroundStyle(textColor)
+            .padding(.horizontal, AppSpacing.m)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: kind == .secondary ? 48 : 54)
+            .background(fill, in: .rect(cornerRadius: 27))
+            .contentShape(.rect(cornerRadius: 27))
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.48)
+    }
+
+    private var textColor: Color {
+        switch kind {
+        case .primary, .brand: theme.onPrimary
+        case .secondary: theme.ink
+        case .danger: theme.onDanger
+        }
+    }
+
+    private var fill: AnyShapeStyle {
+        switch kind {
+        case .primary: AnyShapeStyle(theme.primary)
+        case .secondary: AnyShapeStyle(theme.secondary)
+        case .danger: AnyShapeStyle(theme.danger)
+        case .brand: AnyShapeStyle(LinearGradient(
+            colors: [Color(.brandBlue), Color(.brandAccent)],
+            startPoint: UnitPoint(x: 0, y: 0.5),
+            endPoint: UnitPoint(x: 1, y: 0.5)
+        ))
+        }
+    }
+}
+
+/// زر دائري زجاجي: ٤٤ للرجوع، و٤٦ للمظهر والسجل.
+struct CircleIconButton: View {
+    let icon: String
+    let label: LocalizedStringKey
+    var size: CGFloat = 44
+    let action: () -> Void
+
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .foregroundStyle(theme.ink)
+                .frame(width: size, height: size)
+                .contentShape(.circle)
+                .glassEffect(.regular.interactive(), in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// يحط المحتوى داخل بطاقة.
+    func appCard(radius: CGFloat = 24) -> some View {
+        modifier(AppCard(radius: radius))
+    }
+}
+
+private struct AppCard: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.appTheme) private var theme
+
+    func body(content: Content) -> some View {
+        content
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.surface, in: .rect(cornerRadius: radius))
+    }
+}
+
+#Preview("هادئ") {
+    VStack(spacing: 12) {
+        PrimaryButton("التالي") {}
+        PrimaryButton("التالي") {}.disabled(true)
+        PrimaryButton("إعادة صياغة", kind: .secondary) {}
+        PrimaryButton("ابدأ", kind: .brand) {}
+        CircleIconButton(icon: "chevron.backward", label: "رجوع") {}
+    }
+    .padding()
+    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("جليدي") {
+    VStack(spacing: 12) {
+        PrimaryButton("التالي") {}
+        PrimaryButton("التالي") {}.disabled(true)
+        PrimaryButton("إعادة صياغة", kind: .secondary) {}
+        PrimaryButton("ابدأ", kind: .brand) {}
+        CircleIconButton(icon: "chevron.backward", label: "رجوع") {}
+    }
+    .padding()
+    .background { AppBackground() }
+    .environment(\.appTheme, .ice)
+    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("ليلي") {
+    VStack(spacing: 12) {
+        PrimaryButton("التالي") {}
+        PrimaryButton("التالي") {}.disabled(true)
+        PrimaryButton("إعادة صياغة", kind: .secondary) {}
+        PrimaryButton("ابدأ", kind: .brand) {}
+        CircleIconButton(icon: "chevron.backward", label: "رجوع") {}
+    }
+    .padding()
+    .background { AppBackground() }
+    .environment(\.appTheme, .night)
+    .environment(\.layoutDirection, .rightToLeft)
+    .preferredColorScheme(.dark)
+}
+

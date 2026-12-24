@@ -10,27 +10,22 @@ struct RootView: View {
 
     var body: some View {
         if showSplash {
-            Text("Splash")
-                .font(.largeTitle)
-                .task {
-                    try? await Task.sleep(for: .seconds(2))
-                    showSplash = false
-                }
+            SplashView { showSplash = false }
         } else if !hasSeenOnboarding {
-            VStack(spacing: 20) {
-                Text("Onboarding")
-                    .font(.largeTitle)
-                Button("ابدأ") {
-                    hasSeenOnboarding = true
-                }
-                .buttonStyle(.borderedProminent)
-            }
+            OnboardingView { hasSeenOnboarding = true }
         } else {
             NavigationStack(path: $router.path) {
-                HomeView()
-                    .navigationDestination(for: Route.self) { route in
-                        route.destination
-                    }
+                HomeView(
+                    onReflect: { router.push(.area) },
+                    onMessage: { router.push(.message) },
+                    onFreeWriting: { router.push(.writeFree) },
+                    onHistory: { router.push(.history) },
+                    onSettings: { router.push(.settings) }
+                )
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Route.self) { route in
+                    route.destination
+                }
             }
             .environment(router)
             .environment(reflectionViewModel)

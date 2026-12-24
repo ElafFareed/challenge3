@@ -1,8 +1,72 @@
 import SwiftUI
 
-/// خطوط التصميم. TODO: طابقيها مع أحجام النصوص في Sketch.
-extension Font {
-    static let revisitTitle = Font.system(size: 28, weight: .bold)
-    static let revisitBody = Font.system(size: 17)
-    static let revisitCaption = Font.system(size: 13)
+enum AppFontWeight: String {
+    case regular = "NotoSansArabic-Regular"
+    case medium = "NotoSansArabic-Medium"
+    case semiBold = "NotoSansArabic-SemiBold"
+    case bold = "NotoSansArabic-Bold"
+}
+
+/// أنماط النصوص: الحجم، الوزن، ارتفاع السطر.
+struct AppTextStyle {
+    let size: Double
+    let weight: AppFontWeight
+    let lineHeight: Double
+
+    static let largeTitle = custom(34, .bold, 48)
+    static let screenTitle = custom(30, .bold, 44)
+    static let sectionTitle = custom(20, .semiBold, 32)
+    static let cardTitle = custom(18, .semiBold, 28)
+    static let bodyLarge = custom(18, .regular, 31)
+    static let body = custom(16, .regular, 28)
+    static let bodySecondary = custom(15, .regular, 26)
+    static let button = custom(17, .semiBold, 26)
+    static let option = custom(16, .medium, 26)
+    static let helper = custom(14, .medium, 24)
+    static let caption = custom(13, .regular, 22)
+
+    /// لمقاس يخص شاشة وحدة.
+    static func custom(_ size: Double, _ weight: AppFontWeight, _ lineHeight: Double) -> AppTextStyle {
+        AppTextStyle(size: size, weight: weight, lineHeight: lineHeight)
+    }
+}
+
+/// حجم الخط من صفحة المظهر.
+enum AppTextSize: String, CaseIterable {
+    case normal, large, larger
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .normal: "عادي"
+        case .large: "كبير"
+        case .larger: "أكبر"
+        }
+    }
+
+    var scale: Double {
+        switch self {
+        case .normal: 1
+        case .large: 1.12
+        case .larger: 1.24
+        }
+    }
+}
+
+extension View {
+    /// مثال: Text("المظهر").appText(.largeTitle)
+    func appText(_ style: AppTextStyle) -> some View {
+        modifier(AppTextModifier(style: style))
+    }
+}
+
+private struct AppTextModifier: ViewModifier {
+    let style: AppTextStyle
+    @Environment(\.appTextScale) private var scale
+    @Environment(\.appWiderSpacing) private var widerSpacing
+
+    func body(content: Content) -> some View {
+        content
+            .font(.custom(style.weight.rawValue, size: style.size * scale, relativeTo: .body))
+            .lineHeight(.multiple(factor: (style.lineHeight + (widerSpacing ? 5 : 0)) / style.size))
+    }
 }

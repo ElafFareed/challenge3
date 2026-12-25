@@ -7,6 +7,7 @@ final class ReflectionViewModel {
     // إجابات المستخدم
     var area: String?
     var situation: String?
+    var people: Set<String> = []
     var details = ""
     var feelings: Set<String> = []
 
@@ -20,7 +21,27 @@ final class ReflectionViewModel {
     init(service: LLMServiceProtocol = MockLLMService()) {
         self.service = service
     }
+    // خيارات المجال المختار (أول مجال احتياطًا)
+    var options: ReflectionArea {
+        ReflectionArea.all.first { $0.name == area } ?? ReflectionArea.all[0]
+    }
 
+    // تغيير المجال يمسح الإجابات المرتبطة بالمجال القديم
+    func selectArea(_ name: String) {
+        guard name != area else { return }
+        area = name
+        situation = nil
+        people = []
+    }
+
+    func togglePerson(_ person: String) {
+        if people.contains(person) {
+            people.remove(person)
+        } else {
+            people.insert(person)
+        }
+    }
+    
     func toggleFeeling(_ feeling: String) {
         if feelings.contains(feeling) {
             feelings.remove(feeling)
@@ -40,6 +61,7 @@ final class ReflectionViewModel {
 
         let request = AIReflectionRequest(
             whatHappened: story,
+            people: people.sorted(),
             emotions: feelings.sorted()
         )
 
@@ -55,6 +77,7 @@ final class ReflectionViewModel {
     func reset() {
         area = nil
         situation = nil
+        people = []
         details = ""
         feelings = []
         reflection = nil

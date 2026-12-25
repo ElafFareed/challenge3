@@ -4,17 +4,9 @@ struct SituationView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
-    private let situations = [
-        "تغيّرت الخطة فجأة",
-        "كلام لم أفهم المقصود منه",
-        "طلب أو مهمة جديدة",
-        "مكان مزدحم أو صاخب",
-        "موقف آخر"
-    ]
-
     var body: some View {
         StepScreen("ماذا حدث؟", step: 2) {
-            ForEach(situations, id: \.self) { situation in
+            ForEach(viewModel.options.situations + ["موقف آخر"], id: \.self) { situation in
                 SelectionCard(
                     LocalizedStringKey(situation),
                     size: .wide,

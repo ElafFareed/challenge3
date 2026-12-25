@@ -28,6 +28,20 @@ struct ReflectionViewModelTests {
         #expect(viewModel.errorMessage == nil)
         #expect(viewModel.isLoading == false)
     }
+    
+    @Test func changingAreaClearsOldChoices() {
+        let viewModel = ReflectionViewModel()
+        viewModel.selectArea("العمل")
+        viewModel.situation = "ملاحظة على عملي"
+        viewModel.togglePerson("المشرف")
+
+        viewModel.selectArea("العائلة")
+
+        #expect(viewModel.situation == nil)
+        #expect(viewModel.people.isEmpty)
+        #expect(viewModel.options.people.contains("الأم"))
+    }
+    
     @Test func resetClearsAnswers() async {
         let viewModel = ReflectionViewModel()
         viewModel.area = "العمل"

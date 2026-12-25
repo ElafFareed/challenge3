@@ -7,12 +7,26 @@ struct DetailsView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen("تفاصيل أكثر", step: 3) {
-            Text("اختياري: اكتب ما قيل، أو أي تفاصيل تتذكرها.")
+        StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3) {
+            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                ForEach(viewModel.options.people, id: \.self) { person in
+                    SelectionCard(
+                        LocalizedStringKey(person),
+                        isSelected: viewModel.people.contains(person)
+                    ) {
+                        viewModel.togglePerson(person)
+                    }
+                }
+            }
+            HStack {
+                Text(LocalizedStringKey(viewModel.options.wordsTitle))
+                    .appText(.bodyLarge)
+                Text("(اختياري)")
+                    .appText(.caption)
+            }
+            TextField("اكتب ما تتذكره، أو اتركه فارغًا", text: $viewModel.details, axis: .vertical)
                 .appText(.body)
-            TextField("مثال: قال المشرف أمام الجميع…", text: $viewModel.details, axis: .vertical)
-                .appText(.body)
-                .lineLimit(6...)
+                .lineLimit(4...)
                 .appCard(radius: 22)
             PrimaryButton("التالي") { router.push(.feelings) }
         }

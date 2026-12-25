@@ -1,15 +1,11 @@
 import Foundation
 
-/// Real AI service that communicates with the Revisit backend.
+/// On-device AI service powered by Gemma 4 E2B.
+
+@MainActor
 struct LLMService: RevisitAIServiceProtocol {
 
-    private let apiClient: APIClient
-
-    // MARK: - Initialization
-
-    init(apiClient: APIClient = APIClient()) {
-        self.apiClient = apiClient
-    }
+    private let engine = LocalLLMEngine.shared
 
     // MARK: - Situation Reflection and Regeneration
 
@@ -17,9 +13,12 @@ struct LLMService: RevisitAIServiceProtocol {
         from request: AIReflectionRequest
     ) async throws -> AIReflectionResponse {
 
-        try await apiClient.post(
-            endpoint: "reflection",
-            body: request,
+        let prompt = try PromptBuilder.reflection(
+            request
+        )
+
+        return try await execute(
+            prompt: prompt,
             as: AIReflectionResponse.self
         )
     }
@@ -30,9 +29,12 @@ struct LLMService: RevisitAIServiceProtocol {
         from request: AIMessageRequest
     ) async throws -> AIMessageResponse {
 
-        try await apiClient.post(
-            endpoint: "message",
-            body: request,
+        let prompt = try PromptBuilder.message(
+            request
+        )
+
+        return try await execute(
+            prompt: prompt,
             as: AIMessageResponse.self
         )
     }
@@ -43,9 +45,12 @@ struct LLMService: RevisitAIServiceProtocol {
         from request: AIEmotionRequest
     ) async throws -> AIEmotionResponse {
 
-        try await apiClient.post(
-            endpoint: "emotion",
-            body: request,
+        let prompt = try PromptBuilder.emotion(
+            request
+        )
+
+        return try await execute(
+            prompt: prompt,
             as: AIEmotionResponse.self
         )
     }
@@ -56,10 +61,34 @@ struct LLMService: RevisitAIServiceProtocol {
         from request: AISuggestedResponseRequest
     ) async throws -> AISuggestedResponse {
 
-        try await apiClient.post(
-            endpoint: "response",
-            body: request,
+        let prompt = try PromptBuilder.suggestedResponse(
+            request
+        )
+
+        return try await execute(
+            prompt: prompt,
             as: AISuggestedResponse.self
+        )
+    }
+
+    // MARK: - Shared Local Inference Pipeline
+
+    private func execute<T: Decodable>(
+        prompt: String,
+        as type: T.Type
+    ) async throws -> T {
+
+        // Generate locally.
+
+        let rawResponse = try await engine.generate(
+            prompt: prompt
+        )
+
+        // Validate and decode.
+
+        return try ResponseValidator.decode(
+            rawResponse,
+            as: type
         )
     }
 }

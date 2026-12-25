@@ -1,5 +1,0 @@
-groq==1.7.0
-fastapi==0.168.4
-uvicorn[standard]==0.58.0
-pydantic==2.14.4
-python-dotenv==1.2.4

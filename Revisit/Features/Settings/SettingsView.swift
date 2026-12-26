@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// يربط صفحة المظهر بحذف السجلات.
+struct SettingsScreen: View {
+    @Environment(HistoryViewModel.self) private var history
+
+    var body: some View {
+        SettingsView(onDeleteAll: { try history.deleteAll() })
+    }
+}
+
 struct SettingsView: View {
     // تنحفظ في الجهاز لحالها، وتبقى بعد إغلاق التطبيق.
     @AppStorage("appTheme") private var theme = AppTheme.calm
@@ -7,7 +16,7 @@ struct SettingsView: View {
     @AppStorage("reduceMotion") private var reduceMotion = false
     @AppStorage("widerSpacing") private var widerSpacing = false
 
-    // منى تربطها بحذف السجلات. قبل الربط تظهر رسالة «تعذّر الحذف».
+    // تجي من SettingsScreen. في المعاينة بدون ربط، فتظهر رسالة «تعذّر الحذف».
     var onDeleteAll: @MainActor () async throws -> Void = { throw CancellationError() }
 
     @Environment(\.dismiss) private var dismiss

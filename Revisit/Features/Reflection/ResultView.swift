@@ -5,31 +5,78 @@ struct ResultView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.appTheme) private var theme
 
+    // يزيد مع كل ضغطة على «تحليل آخر» أو «حاول مرة أخرى»
+    @State private var attempt = 0
+
     var body: some View {
-        StepScreen("ما فهمناه") {
-            if viewModel.isLoading {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 160)
-            } else if let error = viewModel.errorMessage {
-                Text(error)
-                    .appText(.body)
-                    .foregroundStyle(theme.danger)
-            } else if let reflection = viewModel.reflection {
-                VStack(alignment: .leading, spacing: AppSpacing.s) {
-                    Text("قراءة محتملة")
-                        .appText(.caption)
-                        .foregroundStyle(theme.muted)
-                    Text(reflection).appText(.bodyLarge)
+        StepScreen("ما فهمناه", onDone: { router.popToRoot() }) {
+            readingCard
+            editSection
+        }
+        .task(id: attempt) {
+            if attempt == 0 {
+                await viewModel.generateReflection()
+            } else {
+                await viewModel.showAnotherReading()
+            }
+        }
+    }
+
+    private var readingCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.m) {
+            HStack {
+                Label("تحليلات محتملة", systemImage: "sparkle")
+                Spacer()
+                if !viewModel.readings.isEmpty {
+                    Text("القراءة \(viewModel.readingIndex + 1) من \(viewModel.readings.count)")
                 }
-                .appCard()
+            }
+            .appText(.caption)
+            .foregroundStyle(theme.muted)
+
+            if viewModel.isLoading {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 108)
+            } else if let reflection = viewModel.reflection {
+                Text(reflection)
+                    .appText(.custom(21, .semiBold, 36))
+                    .frame(minHeight: 108, alignment: .top)
             }
 
-            PrimaryButton("إعادة المحاولة", icon: "arrow.clockwise", kind: .secondary) {
-                Task { await viewModel.generateReflection() }
+            if let error = viewModel.errorMessage {
+                Text(error)
+                    .appText(.bodySecondary)
+                    .foregroundStyle(theme.danger)
+            }
+
+            PrimaryButton(
+                viewModel.errorMessage == nil ? "تحليل آخر" : "حاول مرة أخرى",
+                icon: "arrow.clockwise",
+                kind: .secondary
+            ) {
+                attempt += 1
             }
             .disabled(viewModel.isLoading)
-            PrimaryButton("العودة للرئيسية") { router.popToRoot() }
         }
-        .task { await viewModel.generateReflection() }
+        .appCard()
+    }
+
+    private var editSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.s) {
+            Text("تعديل ما اخترته").appText(.button)
+            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                editButton("أين حدث؟", route: .area)
+                editButton("ماذا حدث؟", route: .situation)
+                editButton(LocalizedStringKey(viewModel.options.peopleTitle), route: .details)
+                editButton("ماذا شعرت؟", route: .feelings)
+            }
+        }
+    }
+
+    // يرجع لنفس الخطوة، والإجابات القديمة تبقى محفوظة
+    private func editButton(_ title: LocalizedStringKey, route: Route) -> some View {
+        SelectionCard(title, size: .wide, isSelected: false) {
+            router.pop(to: route)
+        }
     }
 }
 

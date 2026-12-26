@@ -4,19 +4,19 @@ import SwiftUI
 struct SelectionCard: View {
     /// مقاسات البطاقات من التصميم.
     enum Size {
-        case standard, withIcon, row, wide, emotion, tone
+        case standard, withIcon, row, wide, emotion, tone, small
 
         var height: CGFloat {
             switch self {
             case .standard: 74
             case .withIcon, .emotion: 93
-            case .row: 56
+            case .row, .small: 56
             case .wide: 64
             case .tone: 52
             }
         }
 
-        var radius: CGFloat { self == .tone ? 20 : 22 }
+        var radius: CGFloat { self == .tone || self == .small ? 20 : 22 }
     }
 
     let title: LocalizedStringKey
@@ -59,8 +59,9 @@ struct SelectionCard: View {
                     }
                 }
             }
-            .padding(size == .tone ? 8 : 12)
-            .frame(maxWidth: .infinity, minHeight: size.height)
+            .padding(size == .tone || size == .small ? 8 : 12)
+            // الصغيرة تاخذ نفس طول جارتها لو كلامها سطرين
+            .frame(maxWidth: .infinity, minHeight: size.height, maxHeight: size == .small ? .infinity : nil)
             .selectable(isSelected, radius: size.radius)
         }
         .buttonStyle(.plain)
@@ -69,8 +70,13 @@ struct SelectionCard: View {
 
     private var label: some View {
         Text(title)
-            .appText(isSelected || icon != nil ? .custom(16, .semiBold, 26) : .option)
+            .appText(textStyle)
             .foregroundStyle(theme.ink)
+    }
+
+    private var textStyle: AppTextStyle {
+        if size == .small { return .custom(14.5, .semiBold, 20) }
+        return isSelected || icon != nil ? .custom(16, .semiBold, 26) : .option
     }
 
     @ViewBuilder

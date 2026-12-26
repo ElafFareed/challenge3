@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct AreaView: View {
+    // مفتوحة من صفحة النتيجة: الزر يحفظ ويرجع لها بدل ما يكمل الخطوات
+    var isEditing = false
+
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
@@ -12,7 +15,7 @@ struct AreaView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen("أين حدث الموقف؟", step: 1) {
+        StepScreen("أين حدث الموقف؟", step: 1, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
             VStack(spacing: AppSpacing.s) {
                 LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
                     ForEach(ReflectionArea.all.dropLast(), id: \.name) { area in
@@ -26,13 +29,29 @@ struct AreaView: View {
                     viewModel.selectArea(ReflectionArea.other)
                 }
             }
-            if needsHelp {
-                SafetyCard()
-            } else {
-                PrimaryButton("التالي") { router.push(.situation) }
-                    .disabled(viewModel.areaAnswer == nil)
+            if needsHelp { SafetyCard() }
+        } bottom: {
+            if !needsHelp {
+                nextButton.disabled(viewModel.areaAnswer == nil)
             }
         }
+    }
+
+    @ViewBuilder
+    private var nextButton: some View {
+        if !isEditing {
+            PrimaryButton("التالي") { router.push(.situation) }
+        } else if viewModel.situationAnswer == nil {
+            // اختار مجال جديد، فلازم يختار «ماذا حدث؟» من جديد
+            PrimaryButton("التالي") { router.push(.editSituation) }
+        } else {
+            PrimaryButton("حفظ والعودة للنتيجة") { router.pop(to: .result) }
+        }
+    }
+
+    private func cancelEditing() {
+        viewModel.cancelEditing()
+        router.pop(to: .result)
     }
 
     private func card(_ area: ReflectionArea) -> some View {

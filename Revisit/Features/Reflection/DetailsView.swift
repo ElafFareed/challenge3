@@ -1,13 +1,16 @@
 import SwiftUI
 
 struct DetailsView: View {
+    // مفتوحة من صفحة النتيجة: الزر يحفظ ويرجع لها بدل ما يكمل الخطوات
+    var isEditing = false
+
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3) {
+        StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3, choices: viewModel.choices, onBack: isEditing ? cancelEditing : nil) {
             VStack(spacing: AppSpacing.s) {
                 LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
                     ForEach(gridPeople, id: \.self) { person in
@@ -33,10 +36,18 @@ struct DetailsView: View {
                 .lineLimit(4...)
                 .padding(18)
                 .selectable(false, radius: 28)
+        } bottom: {
             if !SafetyChecker.needsHelp(viewModel.details) {
-                PrimaryButton("التالي") { router.push(.feelings) }
+                PrimaryButton(isEditing ? "حفظ والعودة للنتيجة" : "التالي") {
+                    if isEditing { router.pop(to: .result) } else { router.push(.feelings) }
+                }
             }
         }
+    }
+
+    private func cancelEditing() {
+        viewModel.cancelEditing()
+        router.pop(to: .result)
     }
 
     private var lastPerson: String? {

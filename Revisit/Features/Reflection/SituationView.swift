@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct SituationView: View {
+    // مفتوحة من صفحة النتيجة: الزر يحفظ ويرجع لها بدل ما يكمل الخطوات
+    var isEditing = false
+
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
@@ -12,7 +15,7 @@ struct SituationView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen("ماذا حدث؟", step: 2) {
+        StepScreen("ماذا حدث؟", step: 2, choices: viewModel.areaAnswer, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
             VStack(spacing: AppSpacing.s) {
                 ForEach(viewModel.options.situations, id: \.name) { situation in
                     SelectionCard(
@@ -31,13 +34,20 @@ struct SituationView: View {
                     viewModel.situation = ReflectionArea.otherSituation
                 }
             }
-            if needsHelp {
-                SafetyCard()
-            } else {
-                PrimaryButton("التالي") { router.push(.details) }
-                    .disabled(viewModel.situationAnswer == nil)
+            if needsHelp { SafetyCard() }
+        } bottom: {
+            if !needsHelp {
+                PrimaryButton(isEditing ? "حفظ والعودة للنتيجة" : "التالي") {
+                    if isEditing { router.pop(to: .result) } else { router.push(.details) }
+                }
+                .disabled(viewModel.situationAnswer == nil)
             }
         }
+    }
+
+    private func cancelEditing() {
+        viewModel.cancelEditing()
+        router.pop(to: .result)
     }
 }
 

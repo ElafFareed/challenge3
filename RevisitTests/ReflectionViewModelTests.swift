@@ -80,6 +80,7 @@ struct ReflectionViewModelTests {
         viewModel.otherSituation = " تأخر الموعد "
         #expect(viewModel.areaAnswer == "المستشفى")
         #expect(viewModel.situationAnswer == "تأخر الموعد")
+        #expect(viewModel.choices == "المستشفى · تأخر الموعد")
 
         // تغيير المجال يمسح الموقف المكتوب
         viewModel.selectArea("العائلة")
@@ -99,5 +100,39 @@ struct ReflectionViewModelTests {
         #expect(viewModel.details.isEmpty)
         #expect(viewModel.feelings.isEmpty)
         #expect(viewModel.reflection == nil)
+    }
+
+    @Test func unchangedAnswersAreNotAnalyzedAgain() async {
+        let viewModel = ReflectionViewModel(service: MockLLMService(delay: .zero))
+        viewModel.selectArea("العمل")
+        await viewModel.generateReflectionIfNeeded()
+        await viewModel.showAnotherReading()
+
+        // رجع للنتيجة بدون تعديل: تبقى نفس القراءة
+        await viewModel.generateReflectionIfNeeded()
+        #expect(viewModel.readingIndex == 1)
+
+        // عدّل شعوره: تحليل جديد من أول قراءة
+        viewModel.toggleFeeling("متوتر")
+        await viewModel.generateReflectionIfNeeded()
+        #expect(viewModel.readingIndex == 0)
+    }
+
+    @Test func cancelEditingBringsOldAnswersBack() async {
+        let viewModel = ReflectionViewModel(service: MockLLMService(delay: .zero))
+        viewModel.selectArea("العمل")
+        viewModel.situation = "ملاحظة على عملي"
+        viewModel.togglePerson("المشرف")
+        viewModel.details = "كلام"
+        await viewModel.generateReflection()
+
+        viewModel.selectArea("العائلة")
+        viewModel.details = "كلام ثاني"
+        viewModel.cancelEditing()
+
+        #expect(viewModel.area == "العمل")
+        #expect(viewModel.situation == "ملاحظة على عملي")
+        #expect(viewModel.people == ["المشرف"])
+        #expect(viewModel.details == "كلام")
     }
 }

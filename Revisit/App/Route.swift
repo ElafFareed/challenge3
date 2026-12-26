@@ -8,6 +8,11 @@ enum Route: Hashable {
     case details
     case feelings
     case result
+    // نفس الخطوات، لكن مفتوحة من «تعديل ما اخترته»
+    case editArea
+    case editSituation
+    case editDetails
+    case editFeelings
 
     // مسار «رسالة أريد فهمها»
     case message
@@ -28,6 +33,10 @@ enum Route: Hashable {
         case .details: DetailsView()
         case .feelings: FeelingsView()
         case .result: ResultView()
+        case .editArea: AreaView(isEditing: true)
+        case .editSituation: SituationView(isEditing: true)
+        case .editDetails: DetailsView(isEditing: true)
+        case .editFeelings: FeelingsView(isEditing: true)
         case .message: MessageScreen()
         case .writeFree: WriteFreeView()
         case .freeWritingAnalysis: FreeWritingAnalysisView()

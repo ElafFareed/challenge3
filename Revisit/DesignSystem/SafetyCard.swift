@@ -15,6 +15,10 @@ struct SafetyCard: View {
             PrimaryButton("استشارة صحية: 937", icon: "phone", kind: .secondary) { call("937") }
         }
         .appCard()
+        .onAppear {
+            // ننزّل الكيبورد عشان البطاقة تبان كاملة
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
     }
 
     private func call(_ number: String) {

@@ -69,8 +69,17 @@ final class LocalLLMEngine {
         on engine: Engine
     ) async throws -> String {
 
+        // حرارة منخفضة = كلمات أدق وأغلاط أقل.
+        // seed جديد كل مرة، وإلا «إعادة صياغة» ترجّع نفس الرد.
+        let sampler = try SamplerConfig(
+            topK: 40,
+            topP: 0.95,
+            temperature: 0.3,
+            seed: Int.random(in: 1...1_000_000)
+        )
+
         let conversation = try await engine.createConversation(
-            with: ConversationConfig(enableResponseFormat: true)
+            with: ConversationConfig(samplerConfig: sampler, enableResponseFormat: true)
         )
         defer { conversation.close() }
 

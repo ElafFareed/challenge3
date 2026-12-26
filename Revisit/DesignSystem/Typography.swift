@@ -64,9 +64,20 @@ private struct AppTextModifier: ViewModifier {
     @Environment(\.appTextScale) private var scale
     @Environment(\.appWiderSpacing) private var widerSpacing
 
+    private var lineFactor: Double {
+        (style.lineHeight + (widerSpacing ? 5 : 0)) / style.size
+    }
+
+    // lineHeight يحط المسافة الزايدة تحت السطر، فيطلع الكلام مرفوع.
+    // ننزّله شوي عشان يصير في النص مثل Sketch. الرقم 0.7 مقاس على خط Noto.
+    private var centering: Double {
+        (lineFactor / 2 - 0.7) * style.size * scale
+    }
+
     func body(content: Content) -> some View {
         content
             .font(.custom(style.weight.rawValue, size: style.size * scale, relativeTo: .body))
-            .lineHeight(.multiple(factor: (style.lineHeight + (widerSpacing ? 5 : 0)) / style.size))
+            .lineHeight(.multiple(factor: lineFactor))
+            .offset(y: centering)
     }
 }

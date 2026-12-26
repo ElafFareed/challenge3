@@ -53,6 +53,7 @@ struct OtherAnswerCard: View {
                 .appText(.custom(16, .semiBold, 26))
                 .foregroundStyle(theme.ink)
                 .lineLimit(1...4)
+                .offset(y: 3) // TextField يزيد مسافة تحت الكلام، فننزّله للنص
                 .focused($isWriting)
                 .submitLabel(.done)
                 .onChange(of: text) {

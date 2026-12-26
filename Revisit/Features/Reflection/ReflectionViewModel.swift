@@ -7,6 +7,9 @@ final class ReflectionViewModel {
     // إجابات المستخدم
     var area: String?
     var situation: String?
+    // كلام المستخدم في «أكتب إجابة أخرى»
+    var otherArea = ""
+    var otherSituation = ""
     var people: Set<String> = []
     var details = ""
     var feelings: Set<String> = []
@@ -27,6 +30,21 @@ final class ReflectionViewModel {
     init(service: LLMServiceProtocol = MockLLMService()) {
         self.service = service
     }
+
+    // الإجابة النهائية: اسم الخيار، أو اللي كتبه المستخدم. تكون nil إذا الخانة فاضية
+    var areaAnswer: String? {
+        area == ReflectionArea.other ? written(otherArea) : area
+    }
+
+    var situationAnswer: String? {
+        situation == ReflectionArea.otherSituation ? written(otherSituation) : situation
+    }
+
+    private func written(_ text: String) -> String? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
     // خيارات المجال المختار (أول مجال احتياطًا)
     var options: ReflectionArea {
         ReflectionArea.all.first { $0.name == area } ?? ReflectionArea.all[0]
@@ -37,6 +55,7 @@ final class ReflectionViewModel {
         guard name != area else { return }
         area = name
         situation = nil
+        otherSituation = ""
         people = []
     }
 
@@ -77,8 +96,8 @@ final class ReflectionViewModel {
         errorMessage = nil
 
         let request = AIReflectionRequest(
-            whatHappened: situation ?? "",
-            location: area,
+            whatHappened: situationAnswer ?? "",
+            location: areaAnswer,
             people: people.sorted(),
             spokenWords: details.isEmpty ? nil : details,
             emotions: feelings.sorted(),
@@ -115,6 +134,8 @@ final class ReflectionViewModel {
     func reset() {
         area = nil
         situation = nil
+        otherArea = ""
+        otherSituation = ""
         people = []
         details = ""
         feelings = []

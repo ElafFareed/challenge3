@@ -40,8 +40,10 @@ struct StepScreen<Content: View>: View {
             .foregroundStyle(theme.ink)
             .padding(.horizontal, AppSpacing.screenSide)
             .padding(.top, 12)
-            .padding(.bottom, 18)
+            .padding(.bottom, 2)
         }
+        // مسافة تحت المحتوى، وفوق الكيبورد وقت الكتابة
+        .safeAreaPadding(.bottom, 16)
         .scrollDismissesKeyboard(.interactively)
         .background { AppBackground() }
         .toolbar(.hidden, for: .navigationBar)

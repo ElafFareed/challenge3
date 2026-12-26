@@ -3,3 +3,19 @@ xcuserdata/
 DerivedData/
 build/
 .DS_Store
+
+# Environment variables and API credentials
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+
+# Local AI model weights
+*.litertlm
+*.gguf

@@ -67,6 +67,10 @@ struct MessageView: View {
     private var inputStep: some View {
         Text("الصق الرسالة أو اكتبها").appText(.bodyLarge)
 
+        if SafetyChecker.needsHelp(message) {
+            SafetyCard()
+        }
+
         VStack(alignment: .trailing) {
             TextField("مثال: ما وصلك من شخص ولم تفهم قصده", text: $message, axis: .vertical)
                 .appText(.body)
@@ -83,8 +87,10 @@ struct MessageView: View {
                 .foregroundStyle(theme.danger)
         }
 
-        PrimaryButton("اقرأ الرسالة") { step = .loading }
-            .disabled(message.isEmpty)
+        if !SafetyChecker.needsHelp(message) {
+            PrimaryButton("اقرأ الرسالة") { step = .loading }
+                .disabled(message.isEmpty)
+        }
     }
 
     // ٢. الانتظار. إذا رجع المستخدم، يتوقف الطلب لحاله.

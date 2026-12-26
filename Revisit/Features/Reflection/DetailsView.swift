@@ -24,11 +24,16 @@ struct DetailsView: View {
                 Text("(اختياري)")
                     .appText(.caption)
             }
+            if SafetyChecker.needsHelp(viewModel.details) {
+                SafetyCard()
+            }
             TextField("اكتب ما تتذكره، أو اتركه فارغًا", text: $viewModel.details, axis: .vertical)
                 .appText(.body)
                 .lineLimit(4...)
                 .appCard(radius: 22)
-            PrimaryButton("التالي") { router.push(.feelings) }
+            if !SafetyChecker.needsHelp(viewModel.details) {
+                PrimaryButton("التالي") { router.push(.feelings) }
+            }
         }
     }
 }

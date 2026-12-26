@@ -26,9 +26,13 @@ final class ReflectionViewModel {
     }
     
     private let service: LLMServiceProtocol
+    private let repository: ReflectionRepositoryProtocol?
+    // رقم السجل: نفس الموقف يتحدّث بدل ما يتكرر
+    private var sessionID = UUID()
 
-    init(service: LLMServiceProtocol = MockLLMService()) {
+    init(service: LLMServiceProtocol = MockLLMService(), repository: ReflectionRepositoryProtocol? = nil) {
         self.service = service
+        self.repository = repository
     }
 
     // الإجابة النهائية: اسم الخيار، أو اللي كتبه المستخدم. تكون nil إذا الخانة فاضية
@@ -128,10 +132,30 @@ final class ReflectionViewModel {
         } else {
             readingIndex = readings.count
             readings += newReadings
+            saveToHistory()
+        }
+    }
+
+    private func saveToHistory() {
+        guard let situationAnswer else { return }
+        let details = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        let context = [areaAnswer].compactMap { $0 } + people.sorted() + feelings.sorted()
+        do {
+            try repository?.save(
+                id: sessionID,
+                kind: .situation,
+                text: details.isEmpty ? situationAnswer : situationAnswer + "\n" + details,
+                context: context.joined(separator: " · "),
+                readings: readings
+            )
+        } catch {
+            // التحليل يبقى ظاهر حتى لو فشل الحفظ
+            assertionFailure("تعذّر الحفظ: \(error)")
         }
     }
     
     func reset() {
+        sessionID = UUID()
         area = nil
         situation = nil
         otherArea = ""

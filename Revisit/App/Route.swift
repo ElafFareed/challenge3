@@ -17,6 +17,7 @@ enum Route: Hashable {
     case freeWritingAnalysis
 
     case history
+    case historyDetails(UUID)
     case settings
 
     @ViewBuilder
@@ -31,7 +32,8 @@ enum Route: Hashable {
         case .writeFree: WriteFreeView()
         case .freeWritingAnalysis: FreeWritingAnalysisView()
         case .history: HistoryView()
-        case .settings: SettingsView()
+        case .historyDetails(let id): HistoryDetailsView(id: id)
+        case .settings: SettingsScreen()
         }
     }
 }

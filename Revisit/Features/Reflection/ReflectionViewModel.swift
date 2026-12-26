@@ -13,9 +13,15 @@ final class ReflectionViewModel {
 
     // حالة شاشة النتيجة
     var isLoading = false
-    var reflection: String?
+    var readings: [String] = []
+    var readingIndex = 0
     var errorMessage: String?
 
+    // القراءة المعروضة الآن
+    var reflection: String? {
+        readings.indices.contains(readingIndex) ? readings[readingIndex] : nil
+    }
+    
     private let service: LLMServiceProtocol
 
     init(service: LLMServiceProtocol = MockLLMService()) {
@@ -50,37 +56,71 @@ final class ReflectionViewModel {
         }
     }
 
+    // تحليل جديد من البداية
     func generateReflection() async {
+        readings = []
+        readingIndex = 0
+        await loadReadings()
+    }
+
+    // يعرض القراءة التالية، وإذا خلصت القراءات يطلب قراءة جديدة
+    func showAnotherReading() async {
+        if readingIndex + 1 < readings.count {
+            readingIndex += 1
+        } else {
+            await loadReadings()
+        }
+    }
+
+    private func loadReadings() async {
         isLoading = true
         errorMessage = nil
 
-        let story = [area, situation, details]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: " - ")
-
         let request = AIReflectionRequest(
-            whatHappened: story,
+            whatHappened: situation ?? "",
+            location: area,
             people: people.sorted(),
-            emotions: feelings.sorted()
+            spokenWords: details.isEmpty ? nil : details,
+            emotions: feelings.sorted(),
+            rejectedReadings: readings.isEmpty ? nil : readings
         )
 
         do {
             let response = try await service.generateReflection(from: request)
-            reflection = response.reflection
+            // المستخدم طلع من الشاشة، نتجاهل الرد
+            if Task.isCancelled { return }
+            add(response)
         } catch {
-            errorMessage = "تعذّر تحليل الموقف، حاولي مرة أخرى."
+            if Task.isCancelled { return }
+            errorMessage = "تعذّر تحليل الموقف. حاول مرة أخرى."
         }
 
         isLoading = false
     }
+
+    private func add(_ response: AIReflectionResponse) {
+        var texts = response.readings.map { $0.text }
+        if texts.isEmpty { texts = [response.reflection] }
+
+        let newReadings = texts.filter { !$0.isEmpty && !readings.contains($0) }
+        if newReadings.isEmpty {
+            // ما فيه جديد: نرجع لأول قراءة
+            readingIndex = 0
+        } else {
+            readingIndex = readings.count
+            readings += newReadings
+        }
+    }
+    
     func reset() {
         area = nil
         situation = nil
         people = []
         details = ""
         feelings = []
-        reflection = nil
+        readings = []
+        readingIndex = 0
+        isLoading = false
         errorMessage = nil
     }
 }

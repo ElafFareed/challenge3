@@ -19,6 +19,7 @@ struct LLMService: RevisitAIServiceProtocol {
 
         return try await execute(
             prompt: prompt,
+            schema: PromptBuilder.readingsSchema,
             as: AIReflectionResponse.self
         )
     }
@@ -35,6 +36,7 @@ struct LLMService: RevisitAIServiceProtocol {
 
         return try await execute(
             prompt: prompt,
+            schema: PromptBuilder.readingsSchema,
             as: AIMessageResponse.self
         )
     }
@@ -75,13 +77,15 @@ struct LLMService: RevisitAIServiceProtocol {
 
     private func execute<T: Decodable>(
         prompt: String,
+        schema: String = #"{"type": "object"}"#,
         as type: T.Type
     ) async throws -> T {
 
         // Generate locally.
 
         let rawResponse = try await engine.generate(
-            prompt: prompt
+            prompt: prompt,
+            schema: schema
         )
 
         // Validate and decode.

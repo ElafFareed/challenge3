@@ -200,11 +200,6 @@ enum ResponseValidator {
 
             if result.status == "ok" {
 
-                try requireText(
-                    result.summary,
-                    field: "summary"
-                )
-
                 guard !result.readings.isEmpty else {
                     throw ValidationError
                         .missingRequiredContent("readings")
@@ -229,11 +224,6 @@ enum ResponseValidator {
             )
 
             if result.status == "ok" {
-
-                try requireText(
-                    result.literalMeaning,
-                    field: "literal_meaning"
-                )
 
                 guard !result.readings.isEmpty else {
                     throw ValidationError

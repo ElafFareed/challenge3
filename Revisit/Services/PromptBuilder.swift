@@ -25,11 +25,38 @@ enum PromptBuilder {
     املأ الحقول بحسب المدخلات.
     استخدم [] للقوائم غير المتوفرة و"" للنصوص غير المتوفرة.
     استخدم status بقيمة ok أو insufficient_context.
-    عند نقص السياق وضح ذلك في user_notice.
+    عند نقص السياق وضح ذلك في user_notice، وإلا اتركه فارغاً.
+    """
+
+    // MARK: - Readings Format
+
+    /// الشكل الذي نجبر النموذج عليه عند كتابة القراءات.
+    /// بدونه يكتب أحياناً قراءتين في خانة واحدة، فتضيع واحدة منهما.
+    static let readingsSchema = """
+    {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok", "insufficient_context"] },
+        "readings": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "properties": { "text": { "type": "string" } },
+            "required": ["text"],
+            "additionalProperties": false
+          }
+        },
+        "user_notice": { "type": "string" }
+      },
+      "required": ["status", "readings", "user_notice"],
+      "additionalProperties": false
+    }
     """
 
     // MARK: - Situation Reflection
 
+    // نطلب فقط ما يظهر على الشاشة، لأن كل كلمة زيادة تبطّئ الرد.
     static func reflection(
         _ request: AIReflectionRequest
     ) throws -> String {
@@ -56,16 +83,10 @@ enum PromptBuilder {
         let schema = """
         {
           "status": "ok",
-          "limitations": [],
-          "user_notice": "",
-          "summary": "",
           "readings": [
-            {
-              "text": "",
-              "supporting_factors": [],
-              "perspective": ""
-            }
-          ]
+            { "text": "" }
+          ],
+          "user_notice": ""
         }
         """
 
@@ -97,28 +118,22 @@ enum PromptBuilder {
         let task = """
         هذه رسالة وصلت المستخدم من شخص آخر.
         «أنا» في الرسالة تعني المرسل، و«أنت» تعني المستخدم.
-        وضح المعنى الحرفي للرسالة.
-        قدم نبرات وتفسيرات محتملة تستند إلى كلمات الرسالة.
-        ميّز بين ما كُتب فعلاً وما يمكن تفسيره.
         لا تجزم بقصد المرسل أو مشاعره.
-        قدم قراءتين على الأكثر عند توفر سياق كافٍ.
-        في text اكتب ما قد يقصده المرسل بكلماتك، ولا تنسخ كلام الرسالة.
+        اكتب قراءتين فقط، كل واحدة في جملة إلى ثلاث جمل كاملة:
+        - الأولى: ما يقصده المرسل من الرسالة كلها، من أولها إلى آخرها. إذا ذكر أكثر من موضوع، فاذكرها كلها وما يطلبه في كل واحد.
+        - الثانية: تفسير آخر محتمل لنبرته أو دافعه، يستند إلى كلماته.
+        تكلم عن المرسل بصيغة الغائب: «أمي» في الرسالة = والدته هو، «شغلي» = عمله هو.
+        اكتب بكلماتك، ولا تنسخ كلام الرسالة ولا تقتبس منه.
         """
 
         let schema = """
         {
           "status": "ok",
-          "limitations": [],
-          "user_notice": "",
-          "literal_meaning": "",
-          "possible_tones": [],
           "readings": [
-            {
-              "text": "ربما يقصد المرسل أن ...",
-              "supporting_evidence": [],
-              "perspective": ""
-            }
-          ]
+            { "text": "ربما يقصد المرسل أن ..." },
+            { "text": "قد يكون ..." }
+          ],
+          "user_notice": ""
         }
         """
 

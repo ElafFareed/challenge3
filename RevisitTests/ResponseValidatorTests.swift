@@ -20,4 +20,19 @@ struct ResponseValidatorTests {
             try ResponseValidator.decode("مرحبا", as: AISuggestedResponse.self)
         }
     }
+
+    // النموذج يكتب فقط الحقول المعروضة عشان الرد يكون أسرع
+    @Test func acceptsShortReadings() throws {
+        let raw = #"{"status": "ok", "user_notice": "", "readings": [{"text": "قراءة"}]}"#
+        let message = try ResponseValidator.decode(raw, as: AIMessageResponse.self)
+        let reflection = try ResponseValidator.decode(raw, as: AIReflectionResponse.self)
+        #expect(message.readings.first?.text == "قراءة")
+        #expect(reflection.readings.first?.text == "قراءة")
+    }
+
+    @Test func rejectsReplyWithoutReadings() {
+        #expect(throws: (any Error).self) {
+            try ResponseValidator.decode(#"{"status": "ok", "readings": []}"#, as: AIMessageResponse.self)
+        }
+    }
 }

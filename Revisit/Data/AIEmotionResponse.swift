@@ -50,3 +50,35 @@ struct AIPossibleEmotion: Codable, Sendable {
         case supportingFactors = "supporting_factors"
     }
 }
+
+// MARK: - Optional Fields
+
+// النموذج يكتب فقط ما نعرضه، فالحقول الباقية تأخذ قيمة فارغة إذا غابت.
+extension AIEmotionResponse {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func list(_ key: CodingKeys) throws -> [String] {
+            try values.decodeIfPresent([String].self, forKey: key) ?? []
+        }
+        status = try values.decode(String.self, forKey: .status)
+        limitations = try list(.limitations)
+        userNotice = try values.decodeIfPresent(String.self, forKey: .userNotice) ?? ""
+        summary = try values.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        reportedEmotions = try list(.reportedEmotions)
+        possibleEmotions = try values.decodeIfPresent([AIPossibleEmotion].self, forKey: .possibleEmotions) ?? []
+        reportedPhysicalSensations = try list(.reportedPhysicalSensations)
+        relatedFactors = try list(.relatedFactors)
+        possibleNeeds = try list(.possibleNeeds)
+        readings = try values.decodeIfPresent([AIReading].self, forKey: .readings) ?? []
+    }
+}
+
+extension AIPossibleEmotion {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        emotion = try values.decode(String.self, forKey: .emotion)
+        supportingFactors = try values.decodeIfPresent([String].self, forKey: .supportingFactors) ?? []
+    }
+}

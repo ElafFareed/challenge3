@@ -250,10 +250,10 @@ enum ResponseValidator {
 
             if result.status == "ok" {
 
-                try requireText(
-                    result.summary,
-                    field: "summary"
-                )
+                guard !result.readings.isEmpty else {
+                    throw ValidationError
+                        .missingRequiredContent("readings")
+                }
 
                 for emotion in result.possibleEmotions {
 
@@ -270,6 +270,23 @@ enum ResponseValidator {
                         field: "readings.text"
                     )
                 }
+            }
+
+        // MARK: - Practical Ideas
+
+        case let result as AIIdeasResponse:
+
+            guard !result.ideas.isEmpty else {
+                throw ValidationError
+                    .missingRequiredContent("ideas")
+            }
+
+            for idea in result.ideas {
+
+                try requireText(
+                    idea,
+                    field: "ideas"
+                )
             }
 
         // MARK: - Suggested Response

@@ -19,6 +19,10 @@ protocol RevisitAIServiceProtocol: LLMServiceProtocol {
         from request: AIEmotionRequest
     ) async throws -> AIEmotionResponse
 
+    func suggestIdeas(
+        from request: AIIdeasRequest
+    ) async throws -> AIIdeasResponse
+
     func generateResponse(
         from request: AISuggestedResponseRequest
     ) async throws -> AISuggestedResponse

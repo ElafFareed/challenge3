@@ -53,7 +53,25 @@ struct LLMService: RevisitAIServiceProtocol {
 
         return try await execute(
             prompt: prompt,
+            schema: PromptBuilder.emotionSchema,
             as: AIEmotionResponse.self
+        )
+    }
+
+    // MARK: - Practical Ideas
+
+    func suggestIdeas(
+        from request: AIIdeasRequest
+    ) async throws -> AIIdeasResponse {
+
+        let prompt = try PromptBuilder.ideas(
+            request
+        )
+
+        return try await execute(
+            prompt: prompt,
+            schema: PromptBuilder.ideasSchema,
+            as: AIIdeasResponse.self
         )
     }
 

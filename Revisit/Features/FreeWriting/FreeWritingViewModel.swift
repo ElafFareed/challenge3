@@ -8,39 +8,111 @@ final class FreeWritingViewModel {
     var text = "" {
         didSet {
             guard text != oldValue else { return }
-            previousReadings = []
             // عدّل النص بعد التحليل: نبدأ سجل جديد ونخلي القديم مثل ما هو
-            if isAnalyzed {
-                isAnalyzed = false
-                sessionID = UUID()
-            }
+            if isAnalyzed { sessionID = UUID() }
+            clearAnalysis()
         }
     }
-    // القراءات السابقة لنفس النص، عشان «إعادة التحليل» تعطي قراءة جديدة
-    private var previousReadings: [String] = []
 
-    // حالة شاشة التحليل
-    var isLoading = false
-    var analysis: String?
+    // نتيجة التحليل
+    private(set) var readings: [String] = []
+    private(set) var readingIndex = 0
+    private(set) var emotions: [String] = []
+    private(set) var notice: String?      // ملاحظة الخدمة إذا الكلام ما يكفي للتحليل
+
+    // الأفكار، تنطلب فقط إذا ضغط المستخدم «اقتراح حلول»
+    private(set) var ideas: [String] = []
+
+    // حالة الشاشة
+    private(set) var isLoading = false
+    private(set) var isLoadingIdeas = false
     var errorMessage: String?
+    var ideasError: String?
+
+    // القراءة المعروضة
+    var reading: String? {
+        readings.indices.contains(readingIndex) ? readings[readingIndex] : nil
+    }
 
     // هل كتب المستخدم شيئًا فعلًا؟
     var canAnalyze: Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private let service: LLMServiceProtocol
+    private let service: RevisitAIServiceProtocol
     private let repository: ReflectionRepositoryProtocol?
     private var sessionID = UUID()
     // هل النص الحالي له تحليل محفوظ؟
-    private var isAnalyzed = false
+    private var isAnalyzed: Bool { !readings.isEmpty }
     // آخر نص انحفظ كمسودة، عشان ما نحفظه مرتين
     private var savedDraft = ""
 
-    init(service: LLMServiceProtocol = MockLLMService(), repository: ReflectionRepositoryProtocol? = nil) {
+    init(service: RevisitAIServiceProtocol = MockLLMService(), repository: ReflectionRepositoryProtocol? = nil) {
         self.service = service
         self.repository = repository
     }
+
+    // MARK: - التحليل
+
+    func analyze() async {
+        // نفس النص له تحليل جاهز، ما نعيده
+        guard canAnalyze, !isAnalyzed else { return }
+
+        isLoading = true
+        errorMessage = nil
+        let currentText = text
+
+        do {
+            let response = try await service.analyzeEmotions(from: AIEmotionRequest(freeText: currentText))
+            // المستخدم طلع أو غيّر النص، نتجاهل الرد
+            guard !Task.isCancelled, text == currentText else { return }
+            readings = response.readings.map(\.text).filter { !$0.isEmpty }
+            // بدون تكرار، وثلاثة على الأكثر مثل التصميم
+            for emotion in response.possibleEmotions.map(\.emotion) where !emotions.contains(emotion) && emotions.count < 3 {
+                emotions.append(emotion)
+            }
+            if isAnalyzed {
+                // نفس رقم المسودة، فتتحوّل إلى كتابة مكتملة
+                save(as: .writing)
+            } else {
+                notice = response.userNotice.isEmpty ? "أضف تفاصيل أكثر حتى نفهم الموقف." : response.userNotice
+            }
+        } catch {
+            guard !Task.isCancelled, text == currentText else { return }
+            errorMessage = "تعذّر تحليل النص. حاول مرة أخرى."
+        }
+
+        isLoading = false
+    }
+
+    // «قراءة أخرى»: ينتقل بين القراءات، وبعد الأخيرة يرجع للأولى
+    func showNextReading() {
+        guard !readings.isEmpty else { return }
+        readingIndex = (readingIndex + 1) % readings.count
+    }
+
+    // MARK: - الأفكار
+
+    func loadIdeas() async {
+        guard let reading, ideas.isEmpty, !isLoadingIdeas else { return }
+
+        isLoadingIdeas = true
+        ideasError = nil
+        let currentText = text
+
+        do {
+            let response = try await service.suggestIdeas(from: AIIdeasRequest(freeText: currentText, reading: reading))
+            guard text == currentText else { return }
+            ideas = response.ideas
+        } catch {
+            guard text == currentText else { return }
+            ideasError = "تعذّر اقتراح الحلول. حاول مرة أخرى."
+        }
+
+        isLoadingIdeas = false
+    }
+
+    // MARK: - الحفظ
 
     // يحفظ الكتابة اللي ما انحللت كمسودة
     func saveDraft() {
@@ -59,48 +131,30 @@ final class FreeWritingViewModel {
 
     private func save(as kind: SessionKind) {
         do {
-            try repository?.save(id: sessionID, kind: kind, text: text, context: "", readings: previousReadings)
+            try repository?.save(
+                id: sessionID, kind: kind, text: text, context: emotions.joined(separator: " · "), readings: readings
+            )
         } catch {
             assertionFailure("تعذّر الحفظ: \(error)")
         }
     }
 
-    func analyze() async {
-        guard canAnalyze else { return }
-
-        isLoading = true
-        errorMessage = nil
-
-        let currentText = text
-        let request = AIReflectionRequest(
-            whatHappened: currentText,
-            rejectedReadings: previousReadings.isEmpty ? nil : previousReadings
-        )
-
-        do {
-            let response = try await service.generateReflection(from: request)
-            // المستخدم طلع أو غيّر النص، نتجاهل الرد
-            guard !Task.isCancelled, text == currentText else { return }
-            analysis = response.reflection
-            previousReadings.append(response.reflection)
-            // نفس رقم المسودة، فتتحوّل إلى كتابة مكتملة
-            isAnalyzed = true
-            save(as: .writing)
-        } catch {
-            guard !Task.isCancelled, text == currentText else { return }
-            errorMessage = "تعذّر تحليل النص. حاول مرة أخرى."
-        }
-
-        isLoading = false
-    }
-
     func reset() {
         text = ""
-        isAnalyzed = false
         savedDraft = ""
         sessionID = UUID()
-        analysis = nil
+        clearAnalysis()
+    }
+
+    private func clearAnalysis() {
+        readings = []
+        readingIndex = 0
+        emotions = []
+        notice = nil
+        ideas = []
         isLoading = false
+        isLoadingIdeas = false
         errorMessage = nil
+        ideasError = nil
     }
 }

@@ -47,6 +47,11 @@ final class ReflectionViewModel {
         situation == ReflectionArea.otherSituation ? written(otherSituation) : situation
     }
 
+    // المجال والموقف في سطر واحد: «العمل · تغيّرت الخطة فجأة»
+    var choices: String {
+        [areaAnswer, situationAnswer].compactMap { $0 }.joined(separator: " · ")
+    }
+
     private func written(_ text: String) -> String? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text

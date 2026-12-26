@@ -10,7 +10,7 @@ struct FeelingsView: View {
     private let feelings = ["مرتبك", "محرج", "متوتر", "غاضب", "حزين", "مرهق", "مرتاح", "لم يسمعني أحد"]
 
     var body: some View {
-        StepScreen("ماذا شعرت وقتها؟", step: 4, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
+        StepScreen("ماذا شعرت وقتها؟", step: 4, choices: viewModel.choices, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
             Text("اختر كل ما يناسب، حتى لو بدا متناقضًا.")
                 .appText(.body)
             LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {

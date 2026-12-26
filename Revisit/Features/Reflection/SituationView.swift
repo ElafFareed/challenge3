@@ -15,7 +15,7 @@ struct SituationView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen("ماذا حدث؟", step: 2, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
+        StepScreen("ماذا حدث؟", step: 2, choices: viewModel.areaAnswer, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
             VStack(spacing: AppSpacing.s) {
                 ForEach(viewModel.options.situations, id: \.name) { situation in
                     SelectionCard(

@@ -10,7 +10,7 @@ struct DetailsView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3, onBack: isEditing ? cancelEditing : nil) {
+        StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3, choices: viewModel.choices, onBack: isEditing ? cancelEditing : nil) {
             VStack(spacing: AppSpacing.s) {
                 LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
                     ForEach(gridPeople, id: \.self) { person in

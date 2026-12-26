@@ -5,6 +5,7 @@ import SwiftUI
 struct StepScreen<Content: View, Bottom: View>: View {
     let title: LocalizedStringKey
     var step: Int?
+    var choices: String? // السطر الأزرق فوق العنوان: اللي اختاره المستخدم قبل
     var titleStyle: AppTextStyle
     var onBack: (() -> Void)?
     var onDone: (() -> Void)?
@@ -17,6 +18,7 @@ struct StepScreen<Content: View, Bottom: View>: View {
     init(
         _ title: LocalizedStringKey,
         step: Int? = nil,
+        choices: String? = nil,
         titleStyle: AppTextStyle = .screenTitle,
         onBack: (() -> Void)? = nil,
         onDone: (() -> Void)? = nil,
@@ -25,6 +27,7 @@ struct StepScreen<Content: View, Bottom: View>: View {
     ) {
         self.title = title
         self.step = step
+        self.choices = choices
         self.titleStyle = titleStyle
         self.onBack = onBack
         self.onDone = onDone
@@ -41,7 +44,15 @@ struct StepScreen<Content: View, Bottom: View>: View {
                         VStack(alignment: .leading, spacing: AppSpacing.l) {
                             header
                             // العنوان، ثم محتوى كل شاشة
-                            Text(title).appText(titleStyle)
+                            VStack(alignment: .leading, spacing: 0) {
+                                if let choices {
+                                    Text(verbatim: choices)
+                                        .appText(.custom(15, .medium, 26))
+                                        .foregroundStyle(theme.link)
+                                        .lineLimit(1) // إجابة مكتوبة طويلة تنتهي بـ …
+                                }
+                                Text(title).appText(titleStyle)
+                            }
                             content
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

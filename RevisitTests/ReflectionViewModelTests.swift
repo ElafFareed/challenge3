@@ -80,6 +80,7 @@ struct ReflectionViewModelTests {
         viewModel.otherSituation = " تأخر الموعد "
         #expect(viewModel.areaAnswer == "المستشفى")
         #expect(viewModel.situationAnswer == "تأخر الموعد")
+        #expect(viewModel.choices == "المستشفى · تأخر الموعد")
 
         // تغيير المجال يمسح الموقف المكتوب
         viewModel.selectArea("العائلة")

@@ -4,15 +4,20 @@ struct SituationView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
+    private let other = Situation(name: "موقف آخر", icon: "ellipsis")
+
     var body: some View {
         StepScreen("ماذا حدث؟", step: 2) {
-            ForEach(viewModel.options.situations + ["موقف آخر"], id: \.self) { situation in
-                SelectionCard(
-                    LocalizedStringKey(situation),
-                    size: .wide,
-                    isSelected: viewModel.situation == situation
-                ) {
-                    viewModel.situation = situation
+            VStack(spacing: AppSpacing.s) {
+                ForEach(viewModel.options.situations + [other], id: \.name) { situation in
+                    SelectionCard(
+                        LocalizedStringKey(situation.name),
+                        icon: situation.icon,
+                        size: .row,
+                        isSelected: viewModel.situation == situation.name
+                    ) {
+                        viewModel.situation = situation.name
+                    }
                 }
             }
             PrimaryButton("التالي") { router.push(.details) }

@@ -43,7 +43,22 @@ enum AppTheme: String, CaseIterable {
     // البطاقات
     var surface: Color { color("Surface").opacity(self == .night ? 0.78 : 0.68) }
     var selected: Color { color("Selected") }
+    var selectedTop: Color {
+        switch self {
+        case .calm: Color(red: 0.890, green: 0.933, blue: 0.988)
+        case .ice: Color(red: 0.788, green: 0.898, blue: 1)
+        case .night: Color(red: 0.255, green: 0.361, blue: 0.608)
+        }
+    }
     var selectionBorder: Color { color("SelectionBorder") }
+    /// المربع الصغير خلف أيقونة الخيار
+    var iconTile: Color {
+        switch self {
+        case .calm: Color(red: 0.882, green: 0.925, blue: 0.984)
+        case .ice: Color(red: 0.843, green: 0.922, blue: 1)
+        case .night: Color(red: 0.208, green: 0.275, blue: 0.439)
+        }
+    }
     var separator: Color { color("Separator") }
     var heroTop: Color { color("HeroTop") }
     var heroMiddle: Color { color("HeroMiddle") }

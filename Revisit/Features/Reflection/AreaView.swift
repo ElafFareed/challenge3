@@ -6,15 +6,30 @@ struct AreaView: View {
 
     var body: some View {
         StepScreen("أين حدث الموقف؟", step: 1) {
-            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
-                ForEach(ReflectionArea.all, id: \.name) { area in
-                    SelectionCard(LocalizedStringKey(area.name), isSelected: viewModel.area == area.name) {
-                        viewModel.selectArea(area.name)
+            VStack(spacing: AppSpacing.s) {
+                LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                    ForEach(ReflectionArea.all.dropLast(), id: \.name) { area in
+                        card(area, size: .withIcon)
                     }
+                }
+                // «مكان آخر» بعرض الشاشة
+                if let other = ReflectionArea.all.last {
+                    card(other, size: .row)
                 }
             }
             PrimaryButton("التالي") { router.push(.situation) }
                 .disabled(viewModel.area == nil)
+        }
+    }
+
+    private func card(_ area: ReflectionArea, size: SelectionCard.Size) -> some View {
+        SelectionCard(
+            LocalizedStringKey(area.name),
+            icon: area.icon,
+            size: size,
+            isSelected: viewModel.area == area.name
+        ) {
+            viewModel.selectArea(area.name)
         }
     }
 }

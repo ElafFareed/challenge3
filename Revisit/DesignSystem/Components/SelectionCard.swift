@@ -4,25 +4,19 @@ import SwiftUI
 struct SelectionCard: View {
     /// مقاسات البطاقات من التصميم.
     enum Size {
-        case standard, withIcon, wide, emotion, tone
+        case standard, withIcon, row, wide, emotion, tone
 
         var height: CGFloat {
             switch self {
             case .standard: 74
-            case .withIcon: 93
-            case .wide, .emotion: 64
+            case .withIcon, .emotion: 93
+            case .row: 56
+            case .wide: 64
             case .tone: 52
             }
         }
 
-        var radius: CGFloat {
-            switch self {
-            case .standard, .wide: 19
-            case .withIcon: 22
-            case .emotion: 18
-            case .tone: 16
-            }
-        }
+        var radius: CGFloat { self == .tone ? 16 : 22 }
     }
 
     let title: LocalizedStringKey
@@ -49,12 +43,21 @@ struct SelectionCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: AppSpacing.xs) {
-                if let icon { Image(systemName: icon).foregroundStyle(theme.link) }
-                Text(title)
-                    .appText(isSelected ? .custom(16, .semiBold, 26) : .option)
-                    .foregroundStyle(theme.ink)
-                    .multilineTextAlignment(.center)
+            Group {
+                if size == .row {
+                    // صف: الأيقونة ثم الكلام، من جهة اليمين في العربي
+                    HStack(spacing: AppSpacing.s) {
+                        iconTile
+                        label.multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 6)
+                } else {
+                    VStack(spacing: AppSpacing.xs) {
+                        iconTile
+                        label.multilineTextAlignment(.center)
+                    }
+                }
             }
             .padding(size == .tone ? 8 : 12)
             .frame(maxWidth: .infinity, minHeight: size.height)
@@ -62,6 +65,25 @@ struct SelectionCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var label: some View {
+        Text(title)
+            .appText(isSelected || icon != nil ? .custom(16, .semiBold, 26) : .option)
+            .foregroundStyle(theme.ink)
+    }
+
+    @ViewBuilder
+    private var iconTile: some View {
+        if let icon {
+            Image(systemName: icon)
+                .font(.system(size: 15))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(theme.link)
+                .frame(width: 32, height: 32)
+                .background(theme.iconTile, in: .rect(cornerRadius: 11))
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -79,11 +101,7 @@ private struct SelectableStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(isSelected ? theme.selected : theme.surface, in: .rect(cornerRadius: radius))
-            .overlay {
-                RoundedRectangle(cornerRadius: radius)
-                    .strokeBorder(theme.selectionBorder, lineWidth: isSelected ? 2 : 0)
-            }
+            .background { OptionBackground(isSelected: isSelected, radius: radius) }
             .contentShape(.rect(cornerRadius: radius))
     }
 }

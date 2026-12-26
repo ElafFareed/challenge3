@@ -8,14 +8,15 @@ struct DetailsView: View {
         @Bindable var viewModel = viewModel
 
         StepScreen(LocalizedStringKey(viewModel.options.peopleTitle), step: 3) {
-            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
-                ForEach(viewModel.options.people, id: \.self) { person in
-                    SelectionCard(
-                        LocalizedStringKey(person),
-                        isSelected: viewModel.people.contains(person)
-                    ) {
-                        viewModel.togglePerson(person)
+            VStack(spacing: AppSpacing.s) {
+                LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                    ForEach(gridPeople, id: \.self) { person in
+                        card(person, size: .standard)
                     }
+                }
+                // إذا العدد فردي، الأخير ياخذ عرض الشاشة
+                if let lastPerson {
+                    card(lastPerson, size: .wide)
                 }
             }
             HStack {
@@ -30,10 +31,30 @@ struct DetailsView: View {
             TextField("اكتب ما تتذكره، أو اتركه فارغًا", text: $viewModel.details, axis: .vertical)
                 .appText(.body)
                 .lineLimit(4...)
-                .appCard(radius: 22)
+                .padding(18)
+                .selectable(false, radius: 28)
             if !SafetyChecker.needsHelp(viewModel.details) {
                 PrimaryButton("التالي") { router.push(.feelings) }
             }
+        }
+    }
+
+    private var lastPerson: String? {
+        let people = viewModel.options.people
+        return people.count.isMultiple(of: 2) ? nil : people.last
+    }
+
+    private var gridPeople: [String] {
+        viewModel.options.people.filter { $0 != lastPerson }
+    }
+
+    private func card(_ person: String, size: SelectionCard.Size) -> some View {
+        SelectionCard(
+            LocalizedStringKey(person),
+            size: size,
+            isSelected: viewModel.people.contains(person)
+        ) {
+            viewModel.togglePerson(person)
         }
     }
 }

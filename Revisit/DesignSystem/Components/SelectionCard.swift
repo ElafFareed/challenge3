@@ -16,7 +16,7 @@ struct SelectionCard: View {
             }
         }
 
-        var radius: CGFloat { self == .tone ? 16 : 22 }
+        var radius: CGFloat { self == .tone ? 20 : 22 }
     }
 
     let title: LocalizedStringKey

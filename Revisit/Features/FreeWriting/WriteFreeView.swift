@@ -47,6 +47,7 @@ struct WriteFreeView: View {
         return VStack(alignment: .leading, spacing: 0) {
             TextField("ماذا حدث؟", text: $viewModel.text, prompt: Text(verbatim: ""), axis: .vertical)
                 .appText(.custom(19, .regular, 34))
+                .fixedSize(horizontal: false, vertical: true) // النص الطويل يكبّر المربع وما ينقص
                 .focused($isWriting)
                 // نكتب التلميح بنفسنا عشان يطلع في نفس مكان الكلام
                 .overlay(alignment: .topLeading) {
@@ -63,7 +64,7 @@ struct WriteFreeView: View {
             Spacer(minLength: AppSpacing.xs)
             HStack {
                 Spacer()
-                CircleIconButton(icon: "clipboard", label: "لصق", action: paste)
+                CircleIconButton(icon: "clipboard", label: "لصق", isLink: true, action: paste)
             }
             .padding(14)
         }

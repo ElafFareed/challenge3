@@ -13,7 +13,12 @@ enum AppSpacing {
 /// PrimaryButton("التالي") { ... }
 /// PrimaryButton("إلغاء", kind: .secondary) { ... }
 struct PrimaryButton: View {
-    enum Kind { case primary, secondary, glass, brand, danger }
+    enum Kind {
+        case primary, secondary, glass, brand, danger
+        case selected // زجاجي أزرق بحد واضح
+        case tile     // زجاجي صغير داخل البطاقات
+        case dashed   // حد متقطع، للزر اللي ما يشتغل بعد
+    }
 
     let title: LocalizedStringKey
     var icon: String?
@@ -39,30 +44,35 @@ struct PrimaryButton: View {
         Button(action: action) {
             HStack(spacing: AppSpacing.xs) {
                 if let icon { Image(systemName: icon) }
-                Text(title).appText(kind == .secondary ? .option : .button)
+                Text(title).appText(isSmall ? .option : .button)
             }
             .foregroundStyle(textColor)
             .padding(.horizontal, AppSpacing.m)
             .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: kind == .secondary ? 48 : 54)
+            .frame(maxWidth: .infinity, minHeight: isSmall ? 48 : 54)
             .background {
-                if kind == .glass {
-                    OptionBackground(isSelected: false, radius: 27)
-                } else {
-                    RoundedRectangle(cornerRadius: 27).fill(fill)
+                switch kind {
+                case .glass: OptionBackground(isSelected: false, radius: 27)
+                case .selected: OptionBackground(isSelected: true, radius: 27)
+                case .tile: OptionBackground(isSelected: false, radius: 20)
+                case .dashed: DashedBackground()
+                default: RoundedRectangle(cornerRadius: 27).fill(fill)
                 }
             }
             .contentShape(.rect(cornerRadius: 27))
         }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.48)
+        .buttonStyle(PressStyle())
+        .opacity(isEnabled || kind == .dashed ? 1 : 0.48)
     }
+
+    private var isSmall: Bool { kind == .secondary || kind == .tile }
 
     private var textColor: Color {
         switch kind {
         case .primary, .brand: theme.onPrimary
-        case .secondary: theme.ink
-        case .glass: theme.link
+        case .secondary, .tile: theme.ink
+        case .glass, .selected: theme.link
+        case .dashed: theme.muted
         case .danger: theme.onDanger
         }
     }
@@ -71,7 +81,7 @@ struct PrimaryButton: View {
         switch kind {
         case .primary: AnyShapeStyle(theme.primary)
         case .secondary: AnyShapeStyle(theme.secondary)
-        case .glass: AnyShapeStyle(.clear)
+        case .glass, .selected, .tile, .dashed: AnyShapeStyle(.clear)
         case .danger: AnyShapeStyle(theme.danger)
         case .brand: AnyShapeStyle(LinearGradient(
             colors: [Color(.brandBlue), Color(.brandAccent)],
@@ -82,11 +92,30 @@ struct PrimaryButton: View {
     }
 }
 
+/// يخفّف الزر وقت الضغط فقط. الستايل الجاهز ‎.plain‎ يبهّت الزر المعطّل زيادة.
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// خلفية فاتحة بحد متقطع.
+struct DashedBackground: View {
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 27)
+            .fill(theme.surface)
+            .strokeBorder(theme.hint.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+    }
+}
+
 /// زر دائري زجاجي: ٤٤ للرجوع، و٤٦ للمظهر والسجل.
 struct CircleIconButton: View {
     let icon: String
     let label: LocalizedStringKey
     var size: CGFloat = 44
+    var isLink = false // أيقونة زرقاء، مثل زر «لصق»
     let action: () -> Void
 
     @Environment(\.appTheme) private var theme
@@ -94,7 +123,7 @@ struct CircleIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .foregroundStyle(theme.ink)
+                .foregroundStyle(isLink ? theme.link : theme.ink)
                 .frame(width: size, height: size)
                 .contentShape(.circle)
                 .glassEffect(.regular.interactive(), in: .circle)

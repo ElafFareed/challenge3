@@ -88,7 +88,6 @@ struct MessageView: View {
         VStack(alignment: .leading, spacing: AppSpacing.s) {
             Text("الصق الرسالة أو اكتبها").appText(.bodyLarge)
             inputCard
-            sampleButton
             if hasError {
                 Text("تعذّرت قراءة الرسالة. حاول مرة أخرى.")
                     .appText(.bodySecondary)
@@ -137,22 +136,6 @@ struct MessageView: View {
         // الضغط في أي مكان من المربع يبدأ الكتابة
         .contentShape(.rect(cornerRadius: 28))
         .onTapGesture { isWriting = true }
-    }
-
-    private var sampleButton: some View {
-        Button {
-            message = "العرض كان حلو، بس خلّينا نتكلم بكرة عن بعض النقاط."
-            isWriting = false
-        } label: {
-            Text("استخدم رسالة تجريبية")
-                .appText(.bodySecondary)
-                .foregroundStyle(theme.link)
-                .padding(.horizontal, AppSpacing.m)
-                .frame(minHeight: 44)
-                .background { DashedBackground() }
-                .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
     }
 
     // ٢. الانتظار. إذا رجع المستخدم، يتوقف الطلب لحاله.

@@ -20,6 +20,9 @@ final class ReflectionViewModel {
     var readingIndex = 0
     var errorMessage: String?
 
+    // الإجابات اللي تحلّلت آخر مرة، عشان نعرف هل المستخدم عدّل شي بعدها
+    private var analyzedAnswers: Answers?
+
     // القراءة المعروضة الآن
     var reflection: String? {
         readings.indices.contains(readingIndex) ? readings[readingIndex] : nil
@@ -79,8 +82,45 @@ final class ReflectionViewModel {
         }
     }
 
+    // كل إجابات المستخدم مع بعض
+    private struct Answers: Equatable {
+        var area, situation: String?
+        var otherArea, otherSituation, details: String
+        var people, feelings: Set<String>
+    }
+
+    private var answers: Answers {
+        Answers(
+            area: area, situation: situation,
+            otherArea: otherArea, otherSituation: otherSituation, details: details,
+            people: people, feelings: feelings
+        )
+    }
+
+    // رجع من صفحة التعديل بدون حفظ: ترجع الإجابات مثل ما كانت
+    func cancelEditing() {
+        guard let old = analyzedAnswers else { return }
+        area = old.area
+        situation = old.situation
+        otherArea = old.otherArea
+        otherSituation = old.otherSituation
+        details = old.details
+        people = old.people
+        feelings = old.feelings
+    }
+
+    // صفحة النتيجة ظهرت: نحلّل فقط إذا ما فيه قراءة، أو الإجابات تغيّرت
+    func generateReflectionIfNeeded() async {
+        if readings.isEmpty || answers != analyzedAnswers {
+            await generateReflection()
+        } else {
+            isLoading = false // لو طلع وقت «تحليل آخر»، ترجع القراءة القديمة
+        }
+    }
+
     // تحليل جديد من البداية
     func generateReflection() async {
+        analyzedAnswers = answers
         readings = []
         readingIndex = 0
         await loadReadings()
@@ -165,6 +205,7 @@ final class ReflectionViewModel {
         feelings = []
         readings = []
         readingIndex = 0
+        analyzedAnswers = nil
         isLoading = false
         errorMessage = nil
     }

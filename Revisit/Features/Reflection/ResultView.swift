@@ -7,23 +7,29 @@ struct ResultView: View {
 
     // يزيد مع كل ضغطة على «تحليل آخر» أو «حاول مرة أخرى»
     @State private var attempt = 0
+    // آخر ضغطة نفّذناها، عشان الرجوع من التعديل ما ينحسب ضغطة جديدة
+    @State private var handledAttempt = 0
 
     var body: some View {
-        StepScreen("ما فهمناه", onDone: { router.popToRoot() }) {
-            readingCard
-            editSection
+        StepScreen("ما فهمناه", titleStyle: .largeTitle, onDone: { router.popToRoot() }) {
+            VStack(alignment: .leading, spacing: AppSpacing.xl) {
+                readingCard
+                editSection
+            }
+            .padding(.top, -20) // البطاقة قريبة من العنوان مثل Sketch
         }
         .task(id: attempt) {
-            if attempt == 0 {
-                await viewModel.generateReflection()
+            if attempt == handledAttempt {
+                await viewModel.generateReflectionIfNeeded()
             } else {
+                handledAttempt = attempt
                 await viewModel.showAnotherReading()
             }
         }
     }
 
     private var readingCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.m) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("تحليلات محتملة", systemImage: "sparkle")
                 Spacer()
@@ -35,47 +41,57 @@ struct ResultView: View {
             .foregroundStyle(theme.muted)
 
             if viewModel.isLoading {
-                ProgressView("نحلّل الموقف… قد يستغرق هذا نصف دقيقة.").frame(maxWidth: .infinity, minHeight: 108)
+                ProgressView("نحلّل الموقف… قد يستغرق هذا نصف دقيقة.")
+                    .appText(.bodySecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 108)
+            } else if let error = viewModel.errorMessage {
+                Text(error)
+                    .appText(.body)
+                    .foregroundStyle(theme.danger)
+                    .frame(minHeight: 108, alignment: .top)
             } else if let reflection = viewModel.reflection {
                 Text(reflection)
                     .appText(.custom(21, .semiBold, 36))
                     .frame(minHeight: 108, alignment: .top)
             }
 
-            if let error = viewModel.errorMessage {
-                Text(error)
-                    .appText(.bodySecondary)
-                    .foregroundStyle(theme.danger)
-            }
-
             PrimaryButton(
                 viewModel.errorMessage == nil ? "تحليل آخر" : "حاول مرة أخرى",
-                icon: "arrow.clockwise",
-                kind: .secondary
+                icon: "arrow.triangle.2.circlepath",
+                kind: .selected
             ) {
                 attempt += 1
             }
             .disabled(viewModel.isLoading)
         }
-        .appCard()
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { OptionBackground(isSelected: false, radius: 30) }
     }
 
     private var editSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.s) {
-            Text("تعديل ما اخترته").appText(.button)
-            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
-                editButton("أين حدث؟", route: .area)
-                editButton("ماذا حدث؟", route: .situation)
-                editButton(LocalizedStringKey(viewModel.options.peopleTitle), route: .details)
-                editButton("ماذا شعرت؟", route: .feelings)
+            Text("تعديل ما اخترته").appText(.custom(17, .bold, 29))
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    editButton("أين حدث", route: .editArea)
+                    editButton("ماذا حدث", route: .editSituation)
+                    editButton(viewModel.options.peopleTitle, route: .editDetails)
+                }
+                HStack(spacing: 10) {
+                    editButton(viewModel.options.wordsTitle, route: .editDetails)
+                    editButton("ماذا شعرت", route: .editFeelings)
+                }
             }
         }
     }
 
-    // يرجع لنفس الخطوة، والإجابات القديمة تبقى محفوظة
-    private func editButton(_ title: LocalizedStringKey, route: Route) -> some View {
-        SelectionCard(title, size: .wide, isSelected: false) {
-            router.pop(to: route)
+    // يفتح الخطوة للتعديل، وبعد الحفظ يرجع هنا
+    private func editButton(_ title: String, route: Route) -> some View {
+        // نفس عنوان الخطوة بدون علامة الاستفهام
+        SelectionCard(LocalizedStringKey(title.replacingOccurrences(of: "؟", with: "")), size: .small, isSelected: false) {
+            router.push(route)
         }
     }
 }

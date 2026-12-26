@@ -58,16 +58,25 @@ struct HomeView: View {
             .padding(24)
             .frame(maxWidth: .infinity, minHeight: 366)
             .background {
-                ZStack {
-                    LinearGradient(
-                        colors: [theme.heroTop, theme.heroMiddle, theme.heroBottom],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    Image(.homeArt).resizable().scaledToFill().scaleEffect(1.15)
-                }
+                // overlay يخلي الرسمة تنقص على حدود البطاقة بالضبط
+                Color.clear
+                    .overlay {
+                        Image(.homeArt)
+                            .resizable()
+                            .scaledToFill()
+                            .scaleEffect(1.15)
+                            .offset(x: 8, y: -10) // في العربي x الموجب يحرّك لليسار
+                    }
+                    .clipShape(.rect(cornerRadius: 42))
             }
-            .clipShape(.rect(cornerRadius: 30))
+            .background {
+                GlassBackground(radius: 42, fill: Gradient(stops: [
+                    .init(color: theme.heroTop.opacity(0.92), location: 0),
+                    .init(color: theme.heroMiddle.opacity(0.69), location: 0.55),
+                    .init(color: theme.heroBottom.opacity(0.72), location: 1)
+                ]))
+            }
+            .contentShape(.rect(cornerRadius: 42))
         }
         .buttonStyle(.plain)
     }
@@ -84,15 +93,18 @@ struct HomeView: View {
                     .appText(.custom(18, .bold, 28))
                     .foregroundStyle(theme.ink)
                     .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 4)
                 arrow(size: 36)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(16)
             .frame(maxWidth: .infinity, minHeight: 166, maxHeight: .infinity)
-            .background(
-                LinearGradient(colors: [tint, theme.surface], startPoint: .top, endPoint: .bottom),
-                in: .rect(cornerRadius: 24)
-            )
+            .background {
+                GlassBackground(radius: 36, fill: Gradient(colors: [
+                    tint.opacity(0.9), theme.glassSheen.opacity(0.35)
+                ]))
+            }
+            .contentShape(.rect(cornerRadius: 36))
         }
         .buttonStyle(.plain)
     }
@@ -102,7 +114,13 @@ struct HomeView: View {
             .fontWeight(.semibold)
             .foregroundStyle(theme.link)
             .frame(width: size, height: size)
-            .background(theme.surface, in: .circle)
+            .background {
+                GlassBackground(
+                    radius: size / 2,
+                    fill: Gradient(colors: [theme.glassEdge.opacity(0.88), theme.glassSheen.opacity(0.35)]),
+                    isRaised: false
+                )
+            }
             .accessibilityHidden(true)
     }
 
@@ -118,6 +136,7 @@ struct HomeView: View {
                 center: UnitPoint(x: 0, y: 1), startRadius: 0, endRadius: 320
             )
         }
+        .environment(\.layoutDirection, .leftToRight) // عشان ما ينعكس التوهّج في العربي
         .ignoresSafeArea()
     }
 }

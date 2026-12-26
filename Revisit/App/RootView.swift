@@ -2,9 +2,9 @@ import SwiftUI
 
 struct RootView: View {
     @State private var router = AppRouter()
-    @State private var reflectionViewModel = ReflectionViewModel()
-    @State private var freeWritingViewModel = FreeWritingViewModel()
-    @State private var messageAnalysisViewModel = MessageAnalysisViewModel()
+    @State private var reflectionViewModel = ReflectionViewModel(service: AIService.make())
+    @State private var freeWritingViewModel = FreeWritingViewModel(service: AIService.make())
+    @State private var messageAnalysisViewModel = MessageAnalysisViewModel(service: AIService.make())
     @State private var showSplash = true
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
 

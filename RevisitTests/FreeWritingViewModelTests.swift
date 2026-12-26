@@ -28,6 +28,19 @@ struct FreeWritingViewModelTests {
         #expect(viewModel.errorMessage == nil)
         #expect(viewModel.isLoading == false)
     }
+
+    @Test func analyzingAgainGivesNewReading() async {
+        let viewModel = FreeWritingViewModel(service: MockLLMService(delay: .zero))
+        viewModel.text = "صار موقف في العمل"
+
+        await viewModel.analyze()
+        let first = viewModel.analysis
+        await viewModel.analyze()
+
+        #expect(viewModel.analysis != nil)
+        #expect(viewModel.analysis != first)
+    }
+
     @Test func resetClearsText() async {
         let viewModel = FreeWritingViewModel()
         viewModel.text = "صار موقف"

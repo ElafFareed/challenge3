@@ -7,17 +7,9 @@ final class LocalLLMEngine {
     static let shared = LocalLLMEngine()
 
     private var engine: Engine?
-    private var isGenerating = false
+    private var lastRequest: Task<String, Error>?
 
     private init() {}
-
-    enum EngineError: LocalizedError {
-        case busy
-
-        var errorDescription: String? {
-            "The model is currently generating a response."
-        }
-    }
 
     // MARK: - Model Initialization
 
@@ -32,7 +24,8 @@ final class LocalLLMEngine {
         let config = try EngineConfig(
             modelPath: modelURL.path,
             backend: .cpu(),
-            maxNumTokens: 1024,
+            // يشمل السؤال والجواب معًا. 1024 ما تكفي لنص طويل
+            maxNumTokens: 4096,
             cacheDir: NSTemporaryDirectory()
         )
 
@@ -47,26 +40,53 @@ final class LocalLLMEngine {
 
     // MARK: - Local Inference
 
+    /// النموذج يجاوب على طلب واحد فقط في كل مرة، فكل طلب ينتظر الذي قبله.
+    /// إذا طلع المستخدم من الشاشة، يتوقف طلبه.
     func generate(prompt: String) async throws -> String {
 
-        guard !isGenerating else {
-            throw EngineError.busy
+        let previous = lastRequest
+
+        let request = Task {
+            _ = await previous?.result
+            try Task.checkCancellation()
+            let engine = try await loadEngine()
+            return try await Self.run(prompt, on: engine)
         }
 
-        isGenerating = true
+        lastRequest = request
 
-        defer {
-            isGenerating = false
+        return try await withTaskCancellationHandler {
+            try await request.value
+        } onCancel: {
+            request.cancel()
         }
+    }
 
-        let engine = try await loadEngine()
+    // يشتغل خارج الـ main thread عشان الشاشة ما تعلّق
+    @concurrent
+    private nonisolated static func run(
+        _ prompt: String,
+        on engine: Engine
+    ) async throws -> String {
 
-        let conversation = try await engine.createConversation()
-
-        let response = try await conversation.sendMessage(
-            Message(prompt)
+        let conversation = try await engine.createConversation(
+            with: ConversationConfig(enableResponseFormat: true)
         )
+        defer { conversation.close() }
 
-        return response.toString
+        var text = ""
+
+        // نجبر النموذج يكتب JSON صحيح، بدون فواصل عربية أو علامات ناقصة
+        let jsonOnly = try ResponseFormat.json(schema: ["type": "object"])
+
+        for try await chunk in conversation.sendMessageStream(
+            Message(prompt),
+            responseFormat: jsonOnly
+        ) {
+            text += chunk.toString
+        }
+
+        try Task.checkCancellation()
+        return text
     }
 }

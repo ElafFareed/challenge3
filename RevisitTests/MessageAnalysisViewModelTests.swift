@@ -4,37 +4,27 @@ import Testing
 @MainActor
 struct MessageAnalysisViewModelTests {
 
-    @Test func emptyMessageIsNotAnalyzed() async {
-        let viewModel = MessageAnalysisViewModel()
-        viewModel.message = "   "
+    @Test func emptyMessageIsNotAnalyzed() async throws {
+        let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        await viewModel.analyze()
+        let readings = try await viewModel.analyze("   ")
 
-        #expect(viewModel.reading == nil)
+        #expect(readings.isEmpty)
     }
 
-    @Test func analyzeThenSuggestReply() async {
-        let service = MockMessageService(reading: "قراءة", reply: "رد")
-        let viewModel = MessageAnalysisViewModel(service: service)
-        viewModel.message = "ليش ما رديتي؟"
+    @Test func analyzeReturnsReadings() async throws {
+        let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        await viewModel.analyze()
-        #expect(viewModel.reading == "قراءة")
-        #expect(viewModel.suggestedReply == nil)
+        let readings = try await viewModel.analyze("بكرا أبي أكلمك بخصوص شغلك.")
 
-        await viewModel.suggestReply()
-        #expect(viewModel.suggestedReply == "رد")
-        #expect(viewModel.isLoading == false)
+        #expect(!readings.isEmpty)
     }
 
-    @Test func resetClearsMessage() async {
-        let viewModel = MessageAnalysisViewModel()
-        viewModel.message = "رسالة"
-        await viewModel.analyze()
+    @Test func suggestReplyReturnsText() async throws {
+        let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        viewModel.reset()
+        let reply = try await viewModel.suggestReply(to: "بكرا أبي أكلمك.", tone: .firm)
 
-        #expect(viewModel.message.isEmpty)
-        #expect(viewModel.reading == nil)
+        #expect(!reply.isEmpty)
     }
 }

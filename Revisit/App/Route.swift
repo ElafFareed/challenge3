@@ -27,7 +27,7 @@ enum Route: Hashable {
         case .details: DetailsView()
         case .feelings: FeelingsView()
         case .result: ResultView()
-        case .message: MessageView()
+        case .message: MessageScreen()
         case .writeFree: WriteFreeView()
         case .freeWritingAnalysis: FreeWritingAnalysisView()
         case .history: HistoryView()

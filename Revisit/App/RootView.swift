@@ -35,7 +35,6 @@ struct RootView: View {
                 if router.path.isEmpty {
                     reflectionViewModel.reset()
                     freeWritingViewModel.reset()
-                    messageAnalysisViewModel.reset()
                 }
             }
         }

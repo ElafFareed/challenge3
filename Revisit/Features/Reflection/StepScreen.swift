@@ -5,24 +5,35 @@ import SwiftUI
 struct StepScreen<Content: View>: View {
     let title: LocalizedStringKey
     var step: Int?
+    var onDone: (() -> Void)?
     let content: Content
-
+    
     @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
-
-    init(_ title: LocalizedStringKey, step: Int? = nil, @ViewBuilder content: () -> Content) {
+    
+    init(_ title: LocalizedStringKey, step: Int? = nil, onDone: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.step = step
+        self.onDone = onDone
         self.content = content()
     }
-
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.l) {
-                CircleIconButton(icon: "chevron.backward", label: "رجوع") { dismiss() }
+                // الصف العلوي: زر الرجوع، وزر ✓ إذا الشاشة تحتاجه
+                HStack {
+                    CircleIconButton(icon: "chevron.backward", label: "رجوع") { dismiss() }
+                    Spacer()
+                    if let onDone {
+                        CircleIconButton(icon: "checkmark", label: "تم، العودة للرئيسية", action: onDone)
+                    }
+                }
+                // شريط التقدّم
                 if let step {
                     ProgressIndicator(current: step, total: 4)
                 }
+                // العنوان، ثم محتوى كل شاشة
                 Text(title).appText(.screenTitle)
                 content
             }

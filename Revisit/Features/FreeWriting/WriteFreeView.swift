@@ -8,12 +8,17 @@ struct WriteFreeView: View {
         @Bindable var viewModel = viewModel
 
         StepScreen("أكتب ما حدث بكلماتي") {
+            if SafetyChecker.needsHelp(viewModel.text) {
+                SafetyCard()
+            }
             TextField("اكتب ما حدث…", text: $viewModel.text, axis: .vertical)
                 .appText(.body)
                 .lineLimit(8...)
                 .appCard(radius: 22)
-            PrimaryButton("التالي") { router.push(.freeWritingAnalysis) }
-                .disabled(!viewModel.canAnalyze)
+            if !SafetyChecker.needsHelp(viewModel.text) {
+                PrimaryButton("التالي") { router.push(.freeWritingAnalysis) }
+                    .disabled(!viewModel.canAnalyze)
+            }
         }
     }
 }

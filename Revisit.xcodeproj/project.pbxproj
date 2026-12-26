@@ -173,7 +173,7 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B748DF7830DEA5E900BB61A5 /* XCRemoteSwiftPackageReference "LiteRT-LM" */,
+				B748DF7830DEA5E900BB61A5 /* XCLocalSwiftPackageReference "Packages/LiteRTLM" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000003 /* Products */;
@@ -385,21 +385,16 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		B748DF7830DEA5E900BB61A5 /* XCRemoteSwiftPackageReference "LiteRT-LM" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/google-ai-edge/LiteRT-LM.git";
-			requirement = {
-				kind = exactVersion;
-				version = 0.21.0;
-			};
+/* Begin XCLocalSwiftPackageReference section */
+		B748DF7830DEA5E900BB61A5 /* XCLocalSwiftPackageReference "Packages/LiteRTLM" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LiteRTLM;
 		};
-/* End XCRemoteSwiftPackageReference section */
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		B748DF7A30DEE1DA00BB61A5 /* LiteRTLM */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = B748DF7830DEA5E900BB61A5 /* XCRemoteSwiftPackageReference "LiteRT-LM" */;
 			productName = LiteRTLM;
 		};
 /* End XCSwiftPackageProductDependency section */

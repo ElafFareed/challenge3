@@ -43,7 +43,13 @@ enum ResponseValidator {
 
         let cleanedResponse = try clean(rawResponse)
 
-        let data = Data(cleanedResponse.utf8)
+        var data = Data(cleanedResponse.utf8)
+
+        // Small models sometimes put quotes inside a value without escaping them.
+
+        if (try? JSONSerialization.jsonObject(with: data)) == nil {
+            data = Data(escapeInnerQuotes(cleanedResponse).utf8)
+        }
 
         // Ensure the response is a JSON object.
 
@@ -133,6 +139,46 @@ enum ResponseValidator {
         }
 
         return text
+    }
+
+    // MARK: - Repair Inner Quotes
+
+    /// A quote closes a value only when followed by , : } ] or the end.
+    /// Any other quote inside a value belongs to the text, so it is escaped.
+    private static func escapeInnerQuotes(
+        _ text: String
+    ) -> String {
+
+        let characters = Array(text)
+        var result = ""
+        var insideValue = false
+        var isEscaped = false
+
+        for (index, character) in characters.enumerated() {
+
+            if character == "\"", !isEscaped {
+
+                if insideValue {
+
+                    let next = characters[(index + 1)...]
+                        .first { !$0.isWhitespace }
+
+                    if next == nil || ",:}]".contains(next!) {
+                        insideValue = false
+                    } else {
+                        result.append("\\")
+                    }
+
+                } else {
+                    insideValue = true
+                }
+            }
+
+            isEscaped = character == "\\" && !isEscaped
+            result.append(character)
+        }
+
+        return result
     }
 
     // MARK: - Content Validation

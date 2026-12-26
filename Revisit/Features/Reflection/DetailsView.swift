@@ -10,11 +10,16 @@ struct DetailsView: View {
         StepScreen("تفاصيل أكثر", step: 3) {
             Text("اختياري: اكتب ما قيل، أو أي تفاصيل تتذكرها.")
                 .appText(.body)
+            if SafetyChecker.needsHelp(viewModel.details) {
+                SafetyCard()
+            }
             TextField("مثال: قال المشرف أمام الجميع…", text: $viewModel.details, axis: .vertical)
                 .appText(.body)
                 .lineLimit(6...)
                 .appCard(radius: 22)
-            PrimaryButton("التالي") { router.push(.feelings) }
+            if !SafetyChecker.needsHelp(viewModel.details) {
+                PrimaryButton("التالي") { router.push(.feelings) }
+            }
         }
     }
 }

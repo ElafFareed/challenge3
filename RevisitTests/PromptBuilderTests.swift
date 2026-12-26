@@ -13,4 +13,17 @@ struct PromptBuilderTests {
         #expect(one.contains("من هذه الزاوية"))
         #expect(one != two)
     }
+
+    @Test(arguments: ReplyTone.allCases)
+    func everyReplyToneHasExamples(_ tone: ReplyTone) throws {
+        let prompt = try PromptBuilder.suggestedResponse(
+            AISuggestedResponseRequest(
+                originalMessage: "وين الملف؟",
+                userIntention: "أريد الرد على هذه الرسالة",
+                preferredTone: tone.nameForAI
+            )
+        )
+        #expect(prompt.contains("أمثلة على الرد بنبرة \(tone.nameForAI)"))
+        #expect(prompt.contains("وين الملف؟"))
+    }
 }

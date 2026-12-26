@@ -35,7 +35,7 @@ struct ResultView: View {
             .foregroundStyle(theme.muted)
 
             if viewModel.isLoading {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 108)
+                ProgressView("نحلّل الموقف… قد يستغرق هذا نصف دقيقة.").frame(maxWidth: .infinity, minHeight: 108)
             } else if let reflection = viewModel.reflection {
                 Text(reflection)
                     .appText(.custom(21, .semiBold, 36))

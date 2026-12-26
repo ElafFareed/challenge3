@@ -5,7 +5,11 @@ import Observation
 @Observable
 final class FreeWritingViewModel {
     // ما يكتبه المستخدم
-    var text = ""
+    var text = "" {
+        didSet { if text != oldValue { previousReadings = [] } }
+    }
+    // القراءات السابقة لنفس النص، عشان «إعادة التحليل» تعطي قراءة جديدة
+    private var previousReadings: [String] = []
 
     // حالة شاشة التحليل
     var isLoading = false
@@ -29,13 +33,21 @@ final class FreeWritingViewModel {
         isLoading = true
         errorMessage = nil
 
-        let request = AIReflectionRequest(whatHappened: text)
+        let currentText = text
+        let request = AIReflectionRequest(
+            whatHappened: currentText,
+            rejectedReadings: previousReadings.isEmpty ? nil : previousReadings
+        )
 
         do {
             let response = try await service.generateReflection(from: request)
+            // المستخدم طلع أو غيّر النص، نتجاهل الرد
+            guard !Task.isCancelled, text == currentText else { return }
             analysis = response.reflection
+            previousReadings.append(response.reflection)
         } catch {
-            errorMessage = "تعذّر تحليل النص، حاولي مرة أخرى."
+            guard !Task.isCancelled, text == currentText else { return }
+            errorMessage = "تعذّر تحليل النص. حاول مرة أخرى."
         }
 
         isLoading = false
@@ -43,6 +55,7 @@ final class FreeWritingViewModel {
     func reset() {
         text = ""
         analysis = nil
+        isLoading = false
         errorMessage = nil
     }
 }

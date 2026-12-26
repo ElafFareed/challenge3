@@ -10,7 +10,7 @@ struct FreeWritingAnalysisView: View {
             Text("قراءة مقترحة للتحقق منها، وليست الإجابة الصحيحة.")
                 .appText(.body)
             if viewModel.isLoading {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 160)
+                ProgressView("نحلّل الموقف… قد يستغرق هذا نصف دقيقة.").frame(maxWidth: .infinity, minHeight: 160)
             } else if let error = viewModel.errorMessage {
                 Text(error)
                     .appText(.body)

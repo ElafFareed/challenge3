@@ -127,7 +127,8 @@ struct ReflectionRepositoryTests {
         let sessions = try repository.fetchAll()
         #expect(sessions.count == 1)
         #expect(sessions.first?.kind == .writing)
-        #expect(sessions.first?.readings.count == 1)
+        #expect(sessions.first?.readings == second.readings)
+        #expect(sessions.first?.context == "ارتباك")
     }
 
     @Test func emptyTextIsNotSavedAsDraft() throws {

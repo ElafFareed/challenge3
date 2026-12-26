@@ -13,7 +13,7 @@ enum AppSpacing {
 /// PrimaryButton("التالي") { ... }
 /// PrimaryButton("إلغاء", kind: .secondary) { ... }
 struct PrimaryButton: View {
-    enum Kind { case primary, secondary, brand, danger }
+    enum Kind { case primary, secondary, glass, brand, danger }
 
     let title: LocalizedStringKey
     var icon: String?
@@ -45,7 +45,13 @@ struct PrimaryButton: View {
             .padding(.horizontal, AppSpacing.m)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: kind == .secondary ? 48 : 54)
-            .background(fill, in: .rect(cornerRadius: 27))
+            .background {
+                if kind == .glass {
+                    OptionBackground(isSelected: false, radius: 27)
+                } else {
+                    RoundedRectangle(cornerRadius: 27).fill(fill)
+                }
+            }
             .contentShape(.rect(cornerRadius: 27))
         }
         .buttonStyle(.plain)
@@ -56,6 +62,7 @@ struct PrimaryButton: View {
         switch kind {
         case .primary, .brand: theme.onPrimary
         case .secondary: theme.ink
+        case .glass: theme.link
         case .danger: theme.onDanger
         }
     }
@@ -64,6 +71,7 @@ struct PrimaryButton: View {
         switch kind {
         case .primary: AnyShapeStyle(theme.primary)
         case .secondary: AnyShapeStyle(theme.secondary)
+        case .glass: AnyShapeStyle(.clear)
         case .danger: AnyShapeStyle(theme.danger)
         case .brand: AnyShapeStyle(LinearGradient(
             colors: [Color(.brandBlue), Color(.brandAccent)],

@@ -142,9 +142,29 @@ extension MockLLMService: RevisitAIServiceProtocol {
                         "عدم وضوح المشاعر"
                     ],
                     perspective: "معالجة التجربة"
+                ),
+                AIReading(
+                    text: "ربما كان الأصعب هو عدم وجود وقت للتحضير.",
+                    supportingFactors: [],
+                    perspective: "الوقت"
                 )
             ]
         )
+    }
+
+    // MARK: - Practical Ideas
+
+    func suggestIdeas(
+        from request: AIIdeasRequest
+    ) async throws -> AIIdeasResponse {
+
+        try await Task.sleep(for: delay)
+
+        return AIIdeasResponse(ideas: [
+            "اطلب دقيقة لترتيب أفكارك قبل أن تعرض.",
+            "دوّن ثلاث نقاط رئيسية لأي عرض مفاجئ.",
+            "اطلب أن تُخبَر بالتغييرات مسبقًا."
+        ])
     }
 
     // MARK: - Suggested Response Generation

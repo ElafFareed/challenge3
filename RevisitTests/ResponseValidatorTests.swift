@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Revisit
 
@@ -33,6 +34,28 @@ struct ResponseValidatorTests {
     @Test func rejectsReplyWithoutReadings() {
         #expect(throws: (any Error).self) {
             try ResponseValidator.decode(#"{"status": "ok", "readings": []}"#, as: AIMessageResponse.self)
+        }
+    }
+
+    // النموذج يكتب فقط الحقول اللي نعرضها
+    @Test func acceptsShortEmotionResponse() throws {
+        let raw = #"{"status": "ok", "readings": [{"text": "ربما"}], "possible_emotions": [{"emotion": "ضغط"}], "user_notice": ""}"#
+
+        let response = try ResponseValidator.decode(raw, as: AIEmotionResponse.self)
+
+        #expect(response.possibleEmotions.first?.emotion == "ضغط")
+    }
+
+    @Test func rejectsEmptyIdeas() {
+        #expect(throws: (any Error).self) {
+            try ResponseValidator.decode(#"{"ideas": []}"#, as: AIIdeasResponse.self)
+        }
+    }
+
+    // إذا القالب فيه غلط، النموذج ما يقدر يكتب شيء
+    @Test func writingSchemasAreValidJSON() throws {
+        for schema in [PromptBuilder.emotionSchema, PromptBuilder.ideasSchema] {
+            _ = try JSONSerialization.jsonObject(with: Data(schema.utf8))
         }
     }
 }

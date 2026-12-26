@@ -14,14 +14,17 @@ struct SplashView: View {
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let frame = currentFrame(at: timeline.date)
-            ZStack {
-                MeshGradient(width: 3, height: 5, points: Self.meshPoints, colors: meshColors)
-                Canvas { context, size in
-                    LogoDrawing(frame: frame).draw(in: context, size: size)
+        ZStack {
+            // الخلفية ثابتة، فما نعيد رسمها مع كل حركة
+            MeshGradient(width: 3, height: 5, points: Self.meshPoints, colors: meshColors)
+            TimelineView(.animation) { timeline in
+                let frame = currentFrame(at: timeline.date)
+                ZStack {
+                    Canvas { context, size in
+                        LogoDrawing(frame: frame).draw(in: context, size: size)
+                    }
+                    name(frame: frame).offset(y: 12)
                 }
-                name(frame: frame).offset(y: 12)
             }
         }
         .ignoresSafeArea()
@@ -55,7 +58,7 @@ struct SplashView: View {
     private func name(frame: Double) -> some View {
         HStack(spacing: 0) {
             ForEach(Array("Revisit".enumerated()), id: \.offset) { index, letter in
-                let progress = min(max((frame - 67 - Double(index) * 1.3) / 10, 0), 1)
+                let progress = easeOut((frame - 67 - Double(index) * 1.3) / 12)
                 Text(String(letter))
                     .opacity(progress)
                     .offset(y: 8 * (1 - progress))
@@ -109,24 +112,30 @@ struct SplashView: View {
     }
 }
 
-/// يرسم الخط والقلب والسهم حسب رقم الصورة. المسار مأخوذ من فيديو التصميم (٥٤٠ × ١١٦٨).
+/// يبدأ سريع ويهدى في النهاية، من ٠ إلى ١.
+private func easeOut(_ value: Double) -> Double {
+    1 - pow(1 - min(max(value, 0), 1), 3)
+}
+
+/// يرسم الخط والقلب والسهم حسب رقم الصورة. المسار من فيديو التصميم (٥٤٠ × ١١٦٨) بعد تنعيمه.
 private struct LogoDrawing {
     let frame: Double
 
     private static let path: [(Double, Double)] = [
         // الدخول من أسفل اليمين
-        (535, 1072), (501, 1066), (441, 1051), (373, 1029), (314, 1004), (259, 977),
-        (207, 944), (160, 907), (121, 863), (98, 807), (113, 754), (155, 718),
-        (211, 711), (263, 729), (306, 760), (337, 801), (329, 846), (280, 851),
-        (237, 832), (211, 793), (204, 748), (220, 695), (240, 671), (272, 648),
-        (309, 635), (335, 612), (321, 582), (301, 560), (284, 544),
+        (535, 1072), (476.1, 1061.1), (419, 1045), (363.4, 1025.9), (309.8, 1003.1), (258.3, 977.3),
+        (209.8, 947.5), (164.8, 913.6), (125.5, 874.1), (98.5, 825.2), (100.4, 768.8), (135, 725.3),
+        (185.8, 707.4), (237.4, 714.5), (282.8, 737.3), (319.4, 769.1), (343.6, 817.3), (307, 857.3),
+        (258.1, 846.9), (222.8, 819.3), (204.2, 778.8), (203.5, 736.3), (217.5, 697.4), (244.4, 668.2),
+        (276.8, 648.3), (309, 633.3), (335.9, 604.9), (316.8, 572.2), (293.6, 552.1),
         // القلب
-        (270, 533), (251, 517), (234, 502), (218, 486), (204, 468), (196, 449),
-        (192, 428), (195, 407), (204, 388), (221, 375), (241, 373), (259, 382),
-        (271, 399), (278, 417), (284, 436), (284, 452), (270, 461), (255, 452),
-        (256, 434), (263, 416), (270, 399), (280, 383), (294, 375), (311, 373),
-        (326, 380), (337, 391), (344, 406), (347, 420), (346, 435), (343, 449),
-        (338, 462), (332, 473), (325, 483), (317, 493), (310, 500), (304, 507), (298, 513)
+        (270.5, 533.1), (248.3, 515.1), (227.3, 496.2), (208.2, 476.1), (195.3, 451.9), (190.6, 425.4),
+        (195.9, 399.5), (211.6, 378.5), (236.6, 370.5), (260.1, 380.8), (272.8, 401.3), (281.2, 422.1),
+        (288.6, 444.8), (268.7, 464), (253, 442.3), (259.8, 422.5), (266.9, 404.5), (276.1, 387.9),
+        (290.1, 375.7), (307.8, 372.2), (324.1, 377.4), (336, 388.5), (343.4, 401.9), (346.9, 416),
+        (347.1, 429.7), (345.1, 442.4), (341.6, 453.9), (337.1, 464.2), (331.9, 473.3), (326.5, 481.2),
+        (321.1, 488), (315.9, 494), (311.2, 499.2), (307, 503.7), (303.4, 507.5), (300.3, 510.7),
+        (298, 513)
     ]
     private static let heartStart = 29.0
     private static let pathEnd = 65.0
@@ -147,14 +156,17 @@ private struct LogoDrawing {
             let next = min(position + 0.25, head)
             var line = Path()
             line.move(to: point(at: position))
-            line.addLine(to: point(at: next))
+            // نقاط قريبة جدًا من بعض، عشان ما تبان زوايا
+            for step in 1...6 {
+                line.addLine(to: point(at: position + (next - position) * Double(step) / 6))
+            }
             let width = min(18, 7 + 0.55 * position)
             context.stroke(line, with: .color(color(at: position)), style: stroke(width))
             position = next
         }
 
         // السهم
-        let arrow = min(max((frame - 66) / 4, 0), 1)
+        let arrow = easeOut((frame - 65) / 9)
         if arrow > 0 {
             var line = Path()
             line.move(to: CGPoint(x: 298 + 3 * arrow, y: 513 - 28 * arrow))
@@ -183,25 +195,33 @@ private struct LogoDrawing {
         }
     }
 
-    /// نقطة ناعمة بين نقاط المسار (Catmull-Rom).
+    /// نقطة على منحنى ناعم (B-spline). النقاط تسحب الخط ناحيتها بدون ما تكسره.
     private func point(at position: Double) -> CGPoint {
         let index = min(Int(position), Self.path.count - 2)
         let f = position - Double(index)
-        let a = Self.path[max(index - 1, 0)]
-        let b = Self.path[index]
-        let c = Self.path[index + 1]
-        let d = Self.path[min(index + 2, Self.path.count - 1)]
-        return CGPoint(
-            x: smooth(a.0, b.0, c.0, d.0, f),
-            y: smooth(a.1, b.1, c.1, d.1, f)
-        )
+        // وزن كل نقطة من الأربع القريبة، ومجموعها ١
+        let weights = [
+            pow(1 - f, 3) / 6,
+            (3 * pow(f, 3) - 6 * f * f + 4) / 6,
+            (-3 * pow(f, 3) + 3 * f * f + 3 * f + 1) / 6,
+            pow(f, 3) / 6
+        ]
+        var result = CGPoint.zero
+        for (offset, weight) in weights.enumerated() {
+            let control = controlPoint(index - 1 + offset)
+            result.x += weight * control.0
+            result.y += weight * control.1
+        }
+        return result
     }
 
-    private func smooth(_ a: Double, _ b: Double, _ c: Double, _ d: Double, _ f: Double) -> Double {
-        let linear = c - a
-        let square = 2 * a - 5 * b + 4 * c - d
-        let cube = 3 * (b - c) + d - a
-        return b + 0.5 * f * (linear + f * (square + f * cube))
+    /// قبل البداية وبعد النهاية نكمّل الخط على نفس اتجاهه.
+    private func controlPoint(_ index: Int) -> (Double, Double) {
+        let path = Self.path
+        let last = path.count - 1
+        if index < 0 { return (2 * path[0].0 - path[1].0, 2 * path[0].1 - path[1].1) }
+        if index > last { return (2 * path[last].0 - path[last - 1].0, 2 * path[last].1 - path[last - 1].1) }
+        return path[index]
     }
 }
 

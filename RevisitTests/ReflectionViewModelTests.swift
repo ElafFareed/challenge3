@@ -59,6 +59,33 @@ struct ReflectionViewModelTests {
         #expect(viewModel.readingIndex == 2)
     }
     
+    @Test func writtenAnswerReplacesOtherOption() {
+        let viewModel = ReflectionViewModel()
+
+        // اختيار عادي: الإجابة هي اسم الخيار
+        viewModel.selectArea("العمل")
+        viewModel.situation = "ملاحظة على عملي"
+        #expect(viewModel.areaAnswer == "العمل")
+        #expect(viewModel.situationAnswer == "ملاحظة على عملي")
+
+        // «إجابة أخرى» فاضية: ما نقدر نكمل
+        viewModel.selectArea(ReflectionArea.other)
+        viewModel.situation = ReflectionArea.otherSituation
+        viewModel.otherSituation = "   "
+        #expect(viewModel.areaAnswer == nil)
+        #expect(viewModel.situationAnswer == nil)
+
+        // بعد الكتابة: الإجابة هي كلام المستخدم
+        viewModel.otherArea = "المستشفى"
+        viewModel.otherSituation = " تأخر الموعد "
+        #expect(viewModel.areaAnswer == "المستشفى")
+        #expect(viewModel.situationAnswer == "تأخر الموعد")
+
+        // تغيير المجال يمسح الموقف المكتوب
+        viewModel.selectArea("العائلة")
+        #expect(viewModel.otherSituation.isEmpty)
+    }
+
     @Test func resetClearsAnswers() async {
         let viewModel = ReflectionViewModel()
         viewModel.area = "العمل"

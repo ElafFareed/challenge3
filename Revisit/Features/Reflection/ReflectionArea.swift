@@ -15,6 +15,10 @@ struct ReflectionArea {
     var peopleTitle = "من كان هناك؟"
     var wordsTitle = "ماذا قيل؟"
 
+    // اسم الخيار اللي المستخدم يكتب فيه إجابته
+    static let other = "مكان آخر"
+    static let otherSituation = "موقف آخر"
+
     static let all = [
         ReflectionArea(
             name: "العمل",
@@ -91,7 +95,7 @@ struct ReflectionArea {
             wordsTitle: "ماذا كُتب؟"
         ),
         ReflectionArea(
-            name: "مكان آخر",
+            name: other,
             icon: "ellipsis",
             situations: [
                 Situation(name: "كلام لم أفهمه", icon: "bubble.left"),

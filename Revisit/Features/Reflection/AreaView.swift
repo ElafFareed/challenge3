@@ -4,29 +4,42 @@ struct AreaView: View {
     @Environment(ReflectionViewModel.self) private var viewModel
     @Environment(AppRouter.self) private var router
 
+    // المستخدم كتب كلام فيه خطر على نفسه
+    private var needsHelp: Bool {
+        SafetyChecker.needsHelp(viewModel.areaAnswer ?? "")
+    }
+
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         StepScreen("أين حدث الموقف؟", step: 1) {
             VStack(spacing: AppSpacing.s) {
                 LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
                     ForEach(ReflectionArea.all.dropLast(), id: \.name) { area in
-                        card(area, size: .withIcon)
+                        card(area)
                     }
                 }
-                // «مكان آخر» بعرض الشاشة
-                if let other = ReflectionArea.all.last {
-                    card(other, size: .row)
+                OtherAnswerCard(
+                    text: $viewModel.otherArea,
+                    isSelected: viewModel.area == ReflectionArea.other
+                ) {
+                    viewModel.selectArea(ReflectionArea.other)
                 }
             }
-            PrimaryButton("التالي") { router.push(.situation) }
-                .disabled(viewModel.area == nil)
+            if needsHelp {
+                SafetyCard()
+            } else {
+                PrimaryButton("التالي") { router.push(.situation) }
+                    .disabled(viewModel.areaAnswer == nil)
+            }
         }
     }
 
-    private func card(_ area: ReflectionArea, size: SelectionCard.Size) -> some View {
+    private func card(_ area: ReflectionArea) -> some View {
         SelectionCard(
             LocalizedStringKey(area.name),
             icon: area.icon,
-            size: size,
+            size: .withIcon,
             isSelected: viewModel.area == area.name
         ) {
             viewModel.selectArea(area.name)

@@ -59,3 +59,28 @@ extension AIReflectionResponse {
         )
     }
 }
+
+// MARK: - Optional Fields
+
+// النموذج يكتب فقط ما نعرضه، فالحقول الباقية تأخذ قيمة فارغة إذا غابت.
+extension AIReflectionResponse {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        status = try values.decode(String.self, forKey: .status)
+        limitations = try values.decodeIfPresent([String].self, forKey: .limitations) ?? []
+        userNotice = try values.decodeIfPresent(String.self, forKey: .userNotice) ?? ""
+        summary = try values.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        readings = try values.decodeIfPresent([AIReading].self, forKey: .readings) ?? []
+    }
+}
+
+extension AIReading {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        text = try values.decode(String.self, forKey: .text)
+        supportingFactors = try values.decodeIfPresent([String].self, forKey: .supportingFactors) ?? []
+        perspective = try values.decodeIfPresent(String.self, forKey: .perspective) ?? ""
+    }
+}

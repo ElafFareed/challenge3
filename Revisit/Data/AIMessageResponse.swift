@@ -34,3 +34,29 @@ struct AIMessageReading: Codable, Sendable {
         case perspective
     }
 }
+
+// MARK: - Optional Fields
+
+// النموذج يكتب فقط ما نعرضه، فالحقول الباقية تأخذ قيمة فارغة إذا غابت.
+extension AIMessageResponse {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        status = try values.decode(String.self, forKey: .status)
+        limitations = try values.decodeIfPresent([String].self, forKey: .limitations) ?? []
+        userNotice = try values.decodeIfPresent(String.self, forKey: .userNotice) ?? ""
+        literalMeaning = try values.decodeIfPresent(String.self, forKey: .literalMeaning) ?? ""
+        possibleTones = try values.decodeIfPresent([String].self, forKey: .possibleTones) ?? []
+        readings = try values.decodeIfPresent([AIMessageReading].self, forKey: .readings) ?? []
+    }
+}
+
+extension AIMessageReading {
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        text = try values.decode(String.self, forKey: .text)
+        supportingEvidence = try values.decodeIfPresent([String].self, forKey: .supportingEvidence) ?? []
+        perspective = try values.decodeIfPresent(String.self, forKey: .perspective) ?? ""
+    }
+}

@@ -42,7 +42,11 @@ final class LocalLLMEngine {
 
     /// النموذج يجاوب على طلب واحد فقط في كل مرة، فكل طلب ينتظر الذي قبله.
     /// إذا طلع المستخدم من الشاشة، يتوقف طلبه.
-    func generate(prompt: String) async throws -> String {
+    /// `schema` شكل JSON الذي نجبر النموذج عليه.
+    func generate(
+        prompt: String,
+        schema: String = #"{"type": "object"}"#
+    ) async throws -> String {
 
         let previous = lastRequest
 
@@ -50,7 +54,7 @@ final class LocalLLMEngine {
             _ = await previous?.result
             try Task.checkCancellation()
             let engine = try await loadEngine()
-            return try await Self.run(prompt, on: engine)
+            return try await Self.run(prompt, schema: schema, on: engine)
         }
 
         lastRequest = request
@@ -66,6 +70,7 @@ final class LocalLLMEngine {
     @concurrent
     private nonisolated static func run(
         _ prompt: String,
+        schema: String,
         on engine: Engine
     ) async throws -> String {
 
@@ -86,7 +91,7 @@ final class LocalLLMEngine {
         var text = ""
 
         // نجبر النموذج يكتب JSON صحيح، بدون فواصل عربية أو علامات ناقصة
-        let jsonOnly = try ResponseFormat.json(schema: ["type": "object"])
+        let jsonOnly = try ResponseFormat.json(schema: schema)
 
         for try await chunk in conversation.sendMessageStream(
             Message(prompt),

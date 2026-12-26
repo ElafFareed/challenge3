@@ -50,6 +50,19 @@ enum AppTheme: String, CaseIterable {
     var heroBottom: Color { color("HeroBottom") }
     var writingTint: Color { color("WritingTint") }
 
+    // الزجاج (بطاقات الرئيسية)
+    var glassEdge: Color { color("Surface") }
+    var glassSheen: Color {
+        self == .night ? Color(red: 0.145, green: 0.204, blue: 0.345) : glassEdge
+    }
+    var glassShadow: Color {
+        switch self {
+        case .calm: Color(red: 0.235, green: 0.353, blue: 0.588)
+        case .ice: Color(red: 0.141, green: 0.325, blue: 0.631)
+        case .night: Color(red: 0.667, green: 0.769, blue: 1)
+        }
+    }
+
     // التقدّم
     var progressActive: Color { color("ProgressActive") }
     var progressRemaining: Color { color("ProgressRemaining") }

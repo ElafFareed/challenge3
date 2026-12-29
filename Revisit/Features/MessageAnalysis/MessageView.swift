@@ -68,6 +68,9 @@ struct MessageView: View {
                     .padding(.horizontal, AppSpacing.screenSide)
                     .padding(.top, 12)
                     .frame(minHeight: screen.size.height)
+                    // الضغط على أي مكان فاضي يخفي الكيبورد
+                    .contentShape(.rect)
+                    .onTapGesture { UIApplication.shared.hideKeyboard() }
                 }
                 // فقاعة جديدة أو طلع الكيبورد: ننزل للفقاعة اللي نكتب فيها
                 .onChange(of: messages.count) { showWritingBubble(scroll) }
@@ -128,6 +131,7 @@ struct MessageView: View {
                         .appText(.custom(17, .regular, 29))
                         .fixedSize(horizontal: false, vertical: true)
                         .focused($writingID, equals: id)
+                        .returnKeyHidesKeyboard(text: message.text)
                         .frame(maxWidth: .infinity, minHeight: isEmpty || writingID == id ? 58 : 29, alignment: .topLeading)
                     if isEmpty {
                         CircleIconButton(icon: "clipboard", label: "لصق", isLink: true) {
@@ -186,7 +190,8 @@ struct MessageView: View {
 
     private func showWritingBubble(_ scroll: ScrollViewProxy) {
         guard step == .input, let writingID else { return }
-        withAnimation { scroll.scrollTo(writingID, anchor: .bottom) }
+        // فوق الكيبورد بمسافة، عشان زري الإضافة يبانون
+        withAnimation { scroll.scrollTo(writingID, anchor: UnitPoint(x: 0.5, y: 0.88)) }
     }
 
     private func add(isMine: Bool) {
@@ -329,6 +334,7 @@ private struct ReplySection: View {
                 TextField("تعديل الرد", text: $draft, axis: .vertical)
                     .appText(.custom(17, .medium, 30))
                     .focused($isWriting)
+                    .returnKeyHidesKeyboard(text: $draft)
                 Spacer(minLength: 0)
                 PrimaryButton("حفظ التعديل", kind: .tile) {
                     reply = draft

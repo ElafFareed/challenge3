@@ -6,11 +6,11 @@ struct MessageScreen: View {
 
     var body: some View {
         MessageView(
-            analyze: { message in
-                try await viewModel.analyze(message)
+            analyze: { messages in
+                try await viewModel.analyze(messages)
             },
-            suggestReply: { message, tone in
-                try await viewModel.suggestReply(to: message, tone: tone)
+            suggestReply: { messages, tone in
+                try await viewModel.suggestReply(to: messages, tone: tone)
             }
         )
     }

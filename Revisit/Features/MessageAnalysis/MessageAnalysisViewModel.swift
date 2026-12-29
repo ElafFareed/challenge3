@@ -37,18 +37,17 @@ final class MessageAnalysisViewModel {
         }
     }
 
-    // يقرأ الرسالة ويرجّع كل القراءات المحتملة
-    func analyze(_ message: String) async throws -> [String] {
-        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return [] }
+    // يقرأ المحادثة ويرجّع كل القراءات المحتملة
+    func analyze(_ messages: [ChatMessage]) async throws -> [String] {
+        guard let message = messages.lastReceived else { return [] }
 
-        let request = AIMessageRequest(message: text)
+        let request = AIMessageRequest(message: message, conversation: messages.forAI)
         let response = try await service.analyzeMessage(from: request)
 
         let readings = response.readings.map { $0.text }.filter { !$0.isEmpty }
         if !readings.isEmpty {
             // إذا المستخدم ضغط «إلغاء» ما نحفظ
-            if !Task.isCancelled { saveToHistory(text, readings: readings) }
+            if !Task.isCancelled { saveToHistory(messages.historyText, readings: readings) }
             return readings
         }
 
@@ -57,9 +56,10 @@ final class MessageAnalysisViewModel {
     }
 
     // يقترح ردًا بالنبرة المختارة
-    func suggestReply(to message: String, tone: ReplyTone) async throws -> String {
+    func suggestReply(to messages: [ChatMessage], tone: ReplyTone) async throws -> String {
         let request = AISuggestedResponseRequest(
-            originalMessage: message,
+            originalMessage: messages.lastReceived,
+            conversation: messages.forAI,
             userIntention: "أريد الرد على هذه الرسالة",
             preferredTone: tone.nameForAI
         )

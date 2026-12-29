@@ -18,22 +18,22 @@ enum ReplyTone: CaseIterable {
 /// الخطوات: كتابة الرسالة ← انتظار ← قراءات محتملة ← رد مقترح.
 struct MessageView: View {
     // نهى تربطها بـ MessageAnalysisViewModel.
-    var analyze: @MainActor (String) async throws -> [String] = { _ in [] }
-    var suggestReply: @MainActor (String, ReplyTone) async throws -> String = { _, _ in "" }
+    var analyze: @MainActor ([ChatMessage]) async throws -> [String] = { _ in [] }
+    var suggestReply: @MainActor ([ChatMessage], ReplyTone) async throws -> String = { _, _ in "" }
 
     enum Step { case input, loading, analysis, reply }
 
     @State private var step = Step.input
-    @State private var message = ""
+    @State private var messages = [ChatMessage(isMine: false)]
     @State private var readings: [String] = []
     @State private var index = 0
     @State private var hasError = false
-    @FocusState private var isWriting: Bool
+    // رقم الفقاعة اللي نكتب فيها الآن
+    @FocusState private var writingID: UUID?
     @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
 
-    private var needsHelp: Bool { SafetyChecker.needsHelp(message) }
-    private var isEmpty: Bool { message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var needsHelp: Bool { messages.contains { SafetyChecker.needsHelp($0.text) } }
 
     var body: some View {
         // نعرف طول الشاشة، عشان الزر الأساسي يكون تحت دائمًا
@@ -55,8 +55,8 @@ struct MessageView: View {
                         case .loading: loadingStep
                         case .analysis: analysisStep
                         case .reply:
-                            messageCard
-                            ReplySection(message: message, suggestReply: suggestReply) {
+                            ConversationView(messages: messages)
+                            ReplySection(messages: messages, suggestReply: suggestReply) {
                                 // الكيبورد طلع: ننزل لآخر الصفحة عشان النص وزر الحفظ يبانون
                                 withAnimation { scroll.scrollTo("reply", anchor: .bottom) }
                             }
@@ -69,6 +69,11 @@ struct MessageView: View {
                     .padding(.top, 12)
                     .frame(minHeight: screen.size.height)
                 }
+                // فقاعة جديدة أو طلع الكيبورد: ننزل للفقاعة اللي نكتب فيها
+                .onChange(of: messages.count) { showWritingBubble(scroll) }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    showWritingBubble(scroll)
+                }
             }
         }
         // مسافة تحت المحتوى، وفوق الكيبورد وقت الكتابة
@@ -78,7 +83,7 @@ struct MessageView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    // ١. كتابة الرسالة
+    // ١. كتابة المحادثة
     @ViewBuilder
     private var inputStep: some View {
         if needsHelp {
@@ -87,55 +92,112 @@ struct MessageView: View {
 
         VStack(alignment: .leading, spacing: AppSpacing.s) {
             Text("الصق الرسالة أو اكتبها").appText(.bodyLarge)
-            inputCard
+            ForEach($messages) { $message in
+                bubbleEditor($message)
+            }
             if hasError {
                 Text("تعذّرت قراءة الرسالة. حاول مرة أخرى.")
                     .appText(.bodySecondary)
                     .foregroundStyle(theme.danger)
             }
+            addButtons
         }
 
         Spacer(minLength: 0)
 
         if !needsHelp {
-            PrimaryButton("اقرأ الرسالة") { step = .loading }
-                .disabled(isEmpty)
+            PrimaryButton("اقرأ الرسالة") {
+                messages = messages.written
+                step = .loading
+            }
+            .disabled(messages.lastReceived == nil)
         }
     }
 
-    private var inputCard: some View {
-        ZStack(alignment: .topLeading) {
-            // مقاس المربع: يصغر مع الكيبورد، ويكبر لو الرسالة أطول منه
-            Color.clear.frame(minHeight: 150, maxHeight: 228)
+    // فقاعة نكتب فيها، وجنبها زر الحذف
+    private func bubbleEditor(_ message: Binding<ChatMessage>) -> some View {
+        let id = message.wrappedValue.id
+        let isMine = message.wrappedValue.isMine
+        let isEmpty = message.wrappedValue.text.isEmpty
 
-            TextField("الصق الرسالة أو اكتبها", text: $message, prompt: Text(verbatim: ""), axis: .vertical)
-                .appText(.custom(17, .regular, 29))
-                .fixedSize(horizontal: false, vertical: true)
-                .focused($isWriting)
-                // نكتب التلميح بنفسنا عشان يطلع في نفس مكان الكلام
-                .overlay(alignment: .topLeading) {
-                    if message.isEmpty {
-                        Text("مثال: ما وصلك من شخص ولم تفهم قصده")
-                            .appText(.custom(17, .regular, 29))
-                            .foregroundStyle(theme.hint)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
+        return HStack(spacing: 0) {
+            if isMine { deleteButton(id) }
+            MessageBubble(isMine: isMine) {
+                HStack(alignment: .bottom, spacing: AppSpacing.xs) {
+                    TextField(isMine ? "ردّي" : "الرسالة", text: message.text, prompt: Text(verbatim: ""), axis: .vertical)
+                        .appText(.custom(17, .regular, 29))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .focused($writingID, equals: id)
+                        // نكتب التلميح بنفسنا عشان يطلع في نفس مكان الكلام
+                        .overlay(alignment: .topLeading) {
+                            if isEmpty {
+                                Text(isMine ? "اكتب ما رددت به" : "مثال: ما وصلك من شخص ولم تفهم قصده")
+                                    .appText(.custom(17, .regular, 29))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .foregroundStyle(theme.hint)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: isEmpty || writingID == id ? 58 : 29, alignment: .topLeading)
+                    if isEmpty {
+                        CircleIconButton(icon: "clipboard", label: "لصق", isLink: true) {
+                            if let text = UIPasteboard.general.string { message.wrappedValue.text = text }
+                        }
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 16)
-                .padding(.bottom, 66) // مكان زر اللصق
-        }
-        .overlay(alignment: .bottomTrailing) {
-            CircleIconButton(icon: "clipboard", label: "لصق", isLink: true) {
-                if let text = UIPasteboard.general.string, !text.isEmpty { message = text }
             }
-            .padding(14)
+            // الضغط في أي مكان من الفقاعة يبدأ الكتابة
+            .contentShape(.rect(cornerRadius: 24))
+            .onTapGesture { writingID = id }
+            if !isMine { deleteButton(id) }
         }
-        .background { OptionBackground(isSelected: false, radius: 28) }
-        // الضغط في أي مكان من المربع يبدأ الكتابة
-        .contentShape(.rect(cornerRadius: 28))
-        .onTapGesture { isWriting = true }
+    }
+
+    // يحجز مكانه حتى لو مخفي، عشان الفقاعة ما تغيّر عرضها
+    private func deleteButton(_ id: UUID) -> some View {
+        Button {
+            writingID = nil
+            messages.removeAll { $0.id == id }
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .symbolRenderingMode(.hierarchical)
+                .font(.system(size: 20))
+                .foregroundStyle(theme.hint)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("حذف الرسالة")
+        .opacity(messages.count > 1 ? 1 : 0)
+        .disabled(messages.count == 1)
+        .accessibilityHidden(messages.count == 1)
+    }
+
+    private var addButtons: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.xs) {
+            Text("أضف بقية المحادثة ليكون الفهم أدق (اختياري)")
+                .appText(.custom(14, .regular, 24))
+                .foregroundStyle(theme.muted)
+            HStack(spacing: 10) {
+                PrimaryButton("وصلتني", icon: "plus", kind: .tile) { add(isMine: false) }
+                    .accessibilityLabel("إضافة رسالة وصلتني")
+                PrimaryButton("ردّي", icon: "plus", kind: .tile) { add(isMine: true) }
+                    .accessibilityLabel("إضافة ردّي")
+            }
+        }
+        .padding(.top, AppSpacing.xs)
+    }
+
+    private func showWritingBubble(_ scroll: ScrollViewProxy) {
+        guard step == .input, let writingID else { return }
+        withAnimation { scroll.scrollTo(writingID, anchor: .bottom) }
+    }
+
+    private func add(isMine: Bool) {
+        let message = ChatMessage(isMine: isMine)
+        messages.append(message)
+        writingID = message.id
     }
 
     // ٢. الانتظار. إذا رجع المستخدم، يتوقف الطلب لحاله.
@@ -157,7 +219,7 @@ struct MessageView: View {
     // ٣. القراءات المحتملة
     @ViewBuilder
     private var analysisStep: some View {
-        messageCard
+        ConversationView(messages: messages)
 
         VStack(alignment: .leading, spacing: AppSpacing.s) {
             HStack {
@@ -188,21 +250,6 @@ struct MessageView: View {
         PrimaryButton("اقتراح رد") { step = .reply }
     }
 
-    // الرسالة الأصلية، بشكل فقاعة محادثة
-    private var messageCard: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("الرسالة")
-                .appText(.custom(13, .semiBold, 22))
-                .foregroundStyle(theme.muted)
-            Text(message).appText(.custom(17, .regular, 27))
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .background { OptionBackground(isSelected: false, radius: 30, tailRadius: 8) }
-    }
-
     private func goBack() {
         switch step {
         case .input: dismiss()
@@ -214,7 +261,7 @@ struct MessageView: View {
     private func readMessage() async {
         hasError = false
         do {
-            let result = try await analyze(message)
+            let result = try await analyze(messages)
             if Task.isCancelled { return }
             readings = result
             index = 0
@@ -230,8 +277,8 @@ struct MessageView: View {
 
 // ٤. الرد المقترح
 private struct ReplySection: View {
-    let message: String
-    let suggestReply: @MainActor (String, ReplyTone) async throws -> String
+    let messages: [ChatMessage]
+    let suggestReply: @MainActor ([ChatMessage], ReplyTone) async throws -> String
     let onKeyboard: () -> Void
 
     @State private var tone = ReplyTone.polite
@@ -343,7 +390,7 @@ private struct ReplySection: View {
         isEdited = false
         hasError = false
         do {
-            let result = try await suggestReply(message, tone)
+            let result = try await suggestReply(messages, tone)
             if !Task.isCancelled { reply = result }
         } catch {
             if !Task.isCancelled { hasError = true }

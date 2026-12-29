@@ -44,6 +44,8 @@ struct RootView: View {
             .environment(messageAnalysisViewModel)
             .environment(historyViewModel)
             .onChange(of: router.path) {
+                // دخل المستخدم مسار فيه AI: نجهّز النموذج وهو يكتب
+                if router.path.first?.usesAI == true { LocalLLMEngine.shared.prepare() }
                 // نحفظ المسودة قبل ما نمسح الإجابات
                 freeWritingViewModel.saveDraft()
                 historyViewModel.load()

@@ -124,21 +124,10 @@ struct MessageView: View {
             if isMine { deleteButton(id) }
             MessageBubble(isMine: isMine) {
                 HStack(alignment: .bottom, spacing: AppSpacing.xs) {
-                    TextField(isMine ? "ردّي" : "الرسالة", text: message.text, prompt: Text(verbatim: ""), axis: .vertical)
+                    TextField(isMine ? "ردّي" : "رسالة وصلتني", text: message.text, prompt: Text(verbatim: ""), axis: .vertical)
                         .appText(.custom(17, .regular, 29))
                         .fixedSize(horizontal: false, vertical: true)
                         .focused($writingID, equals: id)
-                        // نكتب التلميح بنفسنا عشان يطلع في نفس مكان الكلام
-                        .overlay(alignment: .topLeading) {
-                            if isEmpty {
-                                Text(isMine ? "اكتب ما رددت به" : "مثال: ما وصلك من شخص ولم تفهم قصده")
-                                    .appText(.custom(17, .regular, 29))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .foregroundStyle(theme.hint)
-                                    .allowsHitTesting(false)
-                                    .accessibilityHidden(true)
-                            }
-                        }
                         .frame(maxWidth: .infinity, minHeight: isEmpty || writingID == id ? 58 : 29, alignment: .topLeading)
                     if isEmpty {
                         CircleIconButton(icon: "clipboard", label: "لصق", isLink: true) {
@@ -174,19 +163,25 @@ struct MessageView: View {
         .accessibilityHidden(messages.count == 1)
     }
 
+    // كل زر في جهة رسالته وبنفس شكلها ولونها
     private var addButtons: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            Text("أضف بقية المحادثة ليكون الفهم أدق (اختياري)")
-                .appText(.custom(14, .regular, 24))
-                .foregroundStyle(theme.muted)
-            HStack(spacing: 10) {
-                PrimaryButton("وصلتني", icon: "plus", kind: .tile) { add(isMine: false) }
-                    .accessibilityLabel("إضافة رسالة وصلتني")
-                PrimaryButton("ردّي", icon: "plus", kind: .tile) { add(isMine: true) }
-                    .accessibilityLabel("إضافة ردّي")
-            }
+        HStack {
+            addButton("وصلتني", label: "إضافة رسالة وصلتني", isMine: false)
+            Spacer()
+            addButton("ردّي", label: "إضافة ردّي", isMine: true)
         }
         .padding(.top, AppSpacing.xs)
+    }
+
+    private func addButton(_ title: LocalizedStringKey, label: LocalizedStringKey, isMine: Bool) -> some View {
+        Button { add(isMine: isMine) } label: {
+            MessageBubble(isMine: isMine) {
+                Label(title, systemImage: "plus").appText(.option)
+            }
+            .contentShape(.rect(cornerRadius: 24))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func showWritingBubble(_ scroll: ScrollViewProxy) {

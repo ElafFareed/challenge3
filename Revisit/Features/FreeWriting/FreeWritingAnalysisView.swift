@@ -5,8 +5,6 @@ struct FreeWritingAnalysisView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.appTheme) private var theme
 
-    @State private var showsIdeas = false
-
     var body: some View {
         StepScreen("تحليل الموقف", onDone: { router.popToRoot() }) {
             VStack(alignment: .leading, spacing: AppSpacing.xs) {
@@ -17,14 +15,8 @@ struct FreeWritingAnalysisView: View {
             }
             analysisCard
             if viewModel.reading != nil {
-                if showsIdeas {
-                    ideasCard
-                } else {
-                    PrimaryButton("اقتراح حلول", icon: "sparkle") {
-                        showsIdeas = true
-                        // تكمل حتى لو ضغط «إخفاء»، وتكون جاهزة إذا رجع
-                        Task { await viewModel.loadIdeas() }
-                    }
+                IdeasSection(ideas: viewModel.ideas, error: viewModel.ideasError) {
+                    await viewModel.loadIdeas()
                 }
             }
         }
@@ -122,57 +114,6 @@ struct FreeWritingAnalysisView: View {
     private var chips: [(name: String, color: Color)] {
         Array(zip(viewModel.emotions, [theme.confusion, theme.embarrassment, theme.pressure]))
             .map { (name: $0.0, color: $0.1) }
-    }
-
-    // MARK: - الأفكار
-
-    private var ideasCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.xs) {
-            HStack {
-                Text("أفكار يمكنك تجربتها").appText(.custom(15, .bold, 26))
-                Spacer()
-                Button("إخفاء") { showsIdeas = false }
-                    .appText(.custom(14, .regular, 24))
-                    .foregroundStyle(theme.link)
-                    .buttonStyle(.plain)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(.rect)
-            }
-            if let error = viewModel.ideasError {
-                Text(error).appText(.bodySecondary).foregroundStyle(theme.danger)
-                PrimaryButton("حاول مرة أخرى", kind: .secondary) {
-                    Task { await viewModel.loadIdeas() }
-                }
-            } else if viewModel.ideas.isEmpty {
-                ProgressView("نفكّر في حلول…")
-                    .appText(.bodySecondary)
-                    .frame(maxWidth: .infinity, minHeight: 100)
-            } else {
-                ForEach(viewModel.ideas, id: \.self) { idea in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Circle().fill(theme.primary).frame(width: 7, height: 7).offset(y: 2)
-                        Text(verbatim: idea).appText(.bodySecondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                Text("اقتراحات من الذكاء الاصطناعي، خذ منها ما يناسبك.")
-                    .appText(.caption)
-                    .foregroundStyle(theme.muted)
-            }
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 22)
-                .fill(LinearGradient(
-                    colors: [theme.selectedTop.opacity(0.95), theme.selected.opacity(0.8)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ))
-                .strokeBorder(theme.glassEdge.opacity(0.7), lineWidth: 1)
-        }
     }
 }
 

@@ -20,6 +20,11 @@ final class ReflectionViewModel {
     var readingIndex = 0
     var errorMessage: String?
 
+    // الأفكار، تنطلب فقط إذا ضغط المستخدم «اقتراح حلول»
+    private(set) var ideas: [String] = []
+    private(set) var isLoadingIdeas = false
+    private(set) var ideasError: String?
+
     // الإجابات اللي تحلّلت آخر مرة، عشان نعرف هل المستخدم عدّل شي بعدها
     private var analyzedAnswers: Answers?
 
@@ -28,12 +33,12 @@ final class ReflectionViewModel {
         readings.indices.contains(readingIndex) ? readings[readingIndex] : nil
     }
     
-    private let service: LLMServiceProtocol
+    private let service: RevisitAIServiceProtocol
     private let repository: ReflectionRepositoryProtocol?
     // رقم السجل: نفس الموقف يتحدّث بدل ما يتكرر
     private var sessionID = UUID()
 
-    init(service: LLMServiceProtocol = MockLLMService(), repository: ReflectionRepositoryProtocol? = nil) {
+    init(service: RevisitAIServiceProtocol = MockLLMService(), repository: ReflectionRepositoryProtocol? = nil) {
         self.service = service
         self.repository = repository
     }
@@ -133,6 +138,7 @@ final class ReflectionViewModel {
         analyzedAnswers = answers
         readings = []
         readingIndex = 0
+        clearIdeas() // الأفكار القديمة كانت لإجابات ثانية
         await loadReadings()
     }
 
@@ -186,6 +192,49 @@ final class ReflectionViewModel {
         }
     }
 
+    // MARK: - الأفكار
+
+    func loadIdeas() async {
+        guard let reflection, ideas.isEmpty, !isLoadingIdeas else { return }
+
+        isLoadingIdeas = true
+        ideasError = nil
+        let currentAnswers = analyzedAnswers
+        let currentSession = sessionID
+        // المستخدم عدّل إجاباته أو بدأ موقف جديد، نتجاهل الرد
+        var isOutdated: Bool { analyzedAnswers != currentAnswers || sessionID != currentSession }
+
+        do {
+            let response = try await service.suggestIdeas(from: AIIdeasRequest(freeText: situationText, reading: reflection))
+            guard !isOutdated else { return }
+            ideas = response.ideas
+        } catch {
+            guard !isOutdated else { return }
+            ideasError = "تعذّر اقتراح الحلول. حاول مرة أخرى."
+        }
+
+        isLoadingIdeas = false
+    }
+
+    // إجابات المستخدم كنص واحد، مثل لو كتب الموقف بنفسه
+    private var situationText: String {
+        let known = feelings.subtracting([AIReflectionRequest.unknownFeeling]).sorted()
+        let words = details.trimmingCharacters(in: .whitespacesAndNewlines)
+        return [
+            "المكان: \(areaAnswer ?? "")",
+            "ما حدث: \(situationAnswer ?? "")",
+            people.isEmpty ? nil : "الموجودون: \(people.sorted().joined(separator: "، "))",
+            words.isEmpty ? nil : "ما قيل: «\(words)»",
+            known.isEmpty ? nil : "شعوري: \(known.joined(separator: "، "))"
+        ].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    private func clearIdeas() {
+        ideas = []
+        isLoadingIdeas = false
+        ideasError = nil
+    }
+
     private func saveToHistory() {
         guard let situationAnswer else { return }
         let details = details.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -216,6 +265,7 @@ final class ReflectionViewModel {
         readings = []
         readingIndex = 0
         analyzedAnswers = nil
+        clearIdeas()
         isLoading = false
         errorMessage = nil
     }

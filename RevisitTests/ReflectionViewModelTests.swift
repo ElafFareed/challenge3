@@ -146,4 +146,20 @@ struct ReflectionViewModelTests {
         viewModel.toggleFeeling("حزين")
         #expect(viewModel.feelings == ["حزين"])
     }
+
+    @Test func ideasAreClearedWhenAnswersChange() async {
+        let viewModel = ReflectionViewModel(service: MockLLMService(delay: .zero))
+        viewModel.selectArea("العمل")
+        await viewModel.loadIdeas()
+        #expect(viewModel.ideas.isEmpty) // ما فيه تحليل بعد
+
+        await viewModel.generateReflection()
+        await viewModel.loadIdeas()
+        #expect(viewModel.ideas.count == 3)
+        #expect(!viewModel.isLoadingIdeas)
+
+        viewModel.toggleFeeling("متوتر")
+        await viewModel.generateReflectionIfNeeded()
+        #expect(viewModel.ideas.isEmpty)
+    }
 }

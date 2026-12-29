@@ -31,7 +31,7 @@ struct PromptBuilderTests {
         let prompt = try PromptBuilder.reflection(
             AIReflectionRequest(whatHappened: "تغيّرت الخطة", emotions: [AIReflectionRequest.unknownFeeling])
         )
-        #expect(prompt.contains("شعوراً محتملاً واحداً"))
+        #expect(prompt.contains("اقترح شعوراً محتملاً"))
         #expect(prompt.contains("\"emotions\":[]"))
     }
 }

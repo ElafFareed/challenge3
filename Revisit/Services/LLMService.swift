@@ -17,11 +17,13 @@ struct LLMService: RevisitAIServiceProtocol {
             request
         )
 
-        return try await execute(
+        let parts = try await execute(
             prompt: prompt,
-            schema: PromptBuilder.readingsSchema,
-            as: AIReflectionResponse.self
+            schema: PromptBuilder.reflectionSchema,
+            as: AIReflectionParts.self
         )
+
+        return AIReflectionResponse(reflection: parts.text)
     }
 
     // MARK: - Message Analysis

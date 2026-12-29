@@ -214,6 +214,21 @@ enum ResponseValidator {
                 }
             }
 
+        case let result as AIReflectionParts:
+
+            guard !result.parts.isEmpty else {
+                throw ValidationError
+                    .missingRequiredContent("parts")
+            }
+
+            for part in result.parts {
+
+                try requireText(
+                    part,
+                    field: "parts"
+                )
+            }
+
         // MARK: - Message Analysis
 
         case let result as AIMessageResponse:

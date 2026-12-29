@@ -14,6 +14,11 @@ struct ResultView: View {
         StepScreen("ما فهمناه", titleStyle: .largeTitle, onDone: { router.popToRoot() }) {
             VStack(alignment: .leading, spacing: AppSpacing.xl) {
                 readingCard
+                if viewModel.reflection != nil {
+                    IdeasSection(ideas: viewModel.ideas, error: viewModel.ideasError) {
+                        await viewModel.loadIdeas()
+                    }
+                }
                 editSection
             }
             .padding(.top, -20) // البطاقة قريبة من العنوان مثل Sketch
@@ -52,7 +57,7 @@ struct ResultView: View {
                     .frame(minHeight: 108, alignment: .top)
             } else if let reflection = viewModel.reflection {
                 Text(reflection)
-                    .appText(.custom(21, .semiBold, 36))
+                    .appText(.custom(18, .semiBold, 31)) // أصغر من Sketch، لأن التحليل صار ثلاث فقرات
                     .frame(minHeight: 108, alignment: .top)
             }
 

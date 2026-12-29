@@ -58,4 +58,16 @@ struct ResponseValidatorTests {
             _ = try JSONSerialization.jsonObject(with: Data(schema.utf8))
         }
     }
+
+    @Test func reflectionPartsBecomeThreeParagraphs() throws {
+        let parts = try ResponseValidator.decode(
+            #"{"parts": ["أولًا", "ثانيًا", "ثالثًا"]}"#,
+            as: AIReflectionParts.self
+        )
+        #expect(parts.text == "أولًا\n\nثانيًا\n\nثالثًا")
+
+        #expect(throws: (any Error).self) {
+            try ResponseValidator.decode(#"{"parts": ["أولًا", "", "ثالثًا"]}"#, as: AIReflectionParts.self)
+        }
+    }
 }

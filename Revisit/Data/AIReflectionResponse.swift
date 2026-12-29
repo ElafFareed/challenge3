@@ -84,3 +84,13 @@ extension AIReading {
         perspective = try values.decodeIfPresent(String.self, forKey: .perspective) ?? ""
     }
 }
+
+// MARK: - Three-Part Analysis
+
+/// التحليل كما يكتبه النموذج، ثم نعرضه نصًا واحدًا من ثلاث فقرات.
+struct AIReflectionParts: Codable, Sendable {
+
+    var parts: [String]
+
+    var text: String { parts.joined(separator: "\n\n") }
+}

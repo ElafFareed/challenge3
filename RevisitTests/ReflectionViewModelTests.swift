@@ -65,8 +65,8 @@ struct ReflectionViewModelTests {
         // اختيار عادي: الإجابة هي اسم الخيار
         viewModel.selectArea("العمل")
         viewModel.situation = "ملاحظة على عملي"
-        #expect(viewModel.areaAnswer == "العمل")
-        #expect(viewModel.situationAnswer == "ملاحظة على عملي")
+        #expect(viewModel.areaAnswer == AppLanguage.current.text("العمل"))
+        #expect(viewModel.situationAnswer == AppLanguage.current.text("ملاحظة على عملي"))
 
         // «إجابة أخرى» فاضية: ما نقدر نكمل
         viewModel.selectArea(ReflectionArea.other)

@@ -55,7 +55,7 @@ struct LLMService: RevisitAIServiceProtocol {
 
         return try await execute(
             prompt: prompt,
-            schema: PromptBuilder.emotionSchema,
+            schema: PromptBuilder.emotionSchema(request.language),
             as: AIEmotionResponse.self
         )
     }

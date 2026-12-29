@@ -56,19 +56,20 @@ final class HistoryViewModel {
     }
 
     /// اليوم، أمس، اسم اليوم إذا قبل أقل من أسبوع، وإلا التاريخ.
-    static func dateText(_ date: Date, now: Date = .now) -> String {
+    static func dateText(_ date: Date, now: Date = .now, language: AppLanguage = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.locale = Locale(identifier: "ar")
+        calendar.locale = language.locale
         let days = calendar.dateComponents(
             [.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)
         ).day ?? 0
 
-        if days == 0 { return "اليوم" }
-        if days == 1 { return "أمس" }
+        if days == 0 { return language.text("اليوم") }
+        if days == 1 { return language.text("أمس") }
 
         let formatter = DateFormatter()
         formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "ar@numbers=arab") // أرقام عربية: ٨ ديسمبر
+        // أرقام عربية: ٨ ديسمبر
+        formatter.locale = language == .arabic ? Locale(identifier: "ar@numbers=arab") : language.locale
         formatter.dateFormat = (2..<7).contains(days) ? "EEEE" : "d MMMM"
         return formatter.string(from: date)
     }

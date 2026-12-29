@@ -6,6 +6,7 @@ struct RevisitApp: App {
     @AppStorage("textSize") private var textSize = AppTextSize.normal
     @AppStorage("reduceMotion") private var reduceMotion = false
     @AppStorage("widerSpacing") private var widerSpacing = false
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.phone
 
     var body: some Scene {
         WindowGroup {
@@ -14,8 +15,8 @@ struct RevisitApp: App {
                 .environment(\.appTextScale, textSize.scale)
                 .environment(\.appWiderSpacing, widerSpacing)
                 .environment(\.appReduceMotion, reduceMotion)
-                .environment(\.layoutDirection, .rightToLeft)
-                .environment(\.locale, Locale(identifier: "ar"))
+                .environment(\.layoutDirection, language.layoutDirection)
+                .environment(\.locale, language.locale)
                 .preferredColorScheme(theme.colorScheme)
         }
     }

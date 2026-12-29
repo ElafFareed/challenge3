@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage("textSize") private var textSize = AppTextSize.normal
     @AppStorage("reduceMotion") private var reduceMotion = false
     @AppStorage("widerSpacing") private var widerSpacing = false
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.phone
 
     // تجي من SettingsScreen. في المعاينة بدون ربط، فتظهر رسالة «تعذّر الحذف».
     var onDeleteAll: @MainActor () async throws -> Void = { throw CancellationError() }
@@ -28,6 +29,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 CircleIconButton(icon: "chevron.backward", label: "رجوع") { dismiss() }
                 Text("المظهر").appText(.largeTitle)
+                languageCard
                 themeCard
                 textSizeCard
                 readingCard
@@ -44,6 +46,20 @@ struct SettingsView: View {
         .environment(\.appTheme, theme)
         .environment(\.appTextScale, textSize.scale)
         .environment(\.appWiderSpacing, widerSpacing)
+    }
+
+    private var languageCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("اللغة").appText(.button)
+            HStack(spacing: 8) {
+                ForEach(AppLanguage.allCases, id: \.self) { option in
+                    SelectionCard("\(option.name)", isSelected: language == option) {
+                        language = option
+                    }
+                }
+            }
+        }
+        .appCard()
     }
 
     private var themeCard: some View {

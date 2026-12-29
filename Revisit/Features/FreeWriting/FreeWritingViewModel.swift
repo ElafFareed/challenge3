@@ -75,11 +75,11 @@ final class FreeWritingViewModel {
                 // نفس رقم المسودة، فتتحوّل إلى كتابة مكتملة
                 save(as: .writing)
             } else {
-                notice = response.userNotice.isEmpty ? "أضف تفاصيل أكثر حتى نفهم الموقف." : response.userNotice
+                notice = response.userNotice.isEmpty ? AppLanguage.current.text("أضف تفاصيل أكثر حتى نفهم الموقف.") : response.userNotice
             }
         } catch {
             guard !Task.isCancelled, text == currentText else { return }
-            errorMessage = "تعذّر تحليل النص. حاول مرة أخرى."
+            errorMessage = AppLanguage.current.text("تعذّر تحليل النص. حاول مرة أخرى.")
         }
 
         isLoading = false
@@ -106,7 +106,7 @@ final class FreeWritingViewModel {
             ideas = response.ideas
         } catch {
             guard text == currentText else { return }
-            ideasError = "تعذّر اقتراح الحلول. حاول مرة أخرى."
+            ideasError = AppLanguage.current.text("تعذّر اقتراح الحلول. حاول مرة أخرى.")
         }
 
         isLoadingIdeas = false

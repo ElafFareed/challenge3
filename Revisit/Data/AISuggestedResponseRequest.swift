@@ -21,6 +21,9 @@ struct AISuggestedResponseRequest: Codable, Sendable {
     var preferredTone: String? = nil
     var preferredLength: String? = nil
 
+    /// لغة الرد. ما نرسلها للنموذج، نختار فيها التعليمات فقط
+    var language = AppLanguage.current
+
     // MARK: - JSON Mapping
 
     enum CodingKeys: String, CodingKey {

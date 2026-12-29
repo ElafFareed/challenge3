@@ -6,18 +6,38 @@ final class LocalLLMEngine {
 
     static let shared = LocalLLMEngine()
 
-    private var engine: Engine?
+    // تحميل واحد مشترك، عشان النموذج ما يتحمّل مرتين
+    private var loading: Task<Engine, Error>?
     private var lastRequest: Task<String, Error>?
 
     private init() {}
 
     // MARK: - Model Initialization
 
+    /// يبدأ تحميل النموذج بدري، عشان أول رد يجي أسرع.
+    /// إذا فشل التحميل نسكت، والمستخدم يشوف الخطأ وقت الطلب نفسه.
+    func prepare() {
+        Task { _ = try? await loadEngine() }
+    }
+
     private func loadEngine() async throws -> Engine {
 
-        if let engine {
-            return engine
+        if let loading {
+            return try await loading.value
         }
+
+        let task = Task { try await Self.makeEngine() }
+        loading = task
+
+        do {
+            return try await task.value
+        } catch {
+            loading = nil // عشان المحاولة الجاية تحمّل من جديد
+            throw error
+        }
+    }
+
+    private static func makeEngine() async throws -> Engine {
 
         let modelURL = try ModelManager.modelURL()
 
@@ -32,8 +52,6 @@ final class LocalLLMEngine {
         let newEngine = Engine(engineConfig: config)
 
         try await newEngine.initialize()
-
-        self.engine = newEngine
 
         return newEngine
     }

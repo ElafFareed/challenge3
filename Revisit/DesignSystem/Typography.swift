@@ -22,7 +22,6 @@ struct AppTextStyle {
     static let bodySecondary = custom(15, .regular, 26)
     static let button = custom(17, .semiBold, 26)
     static let option = custom(16, .medium, 26)
-    static let helper = custom(14, .medium, 24)
     static let caption = custom(13, .regular, 22)
 
     /// لمقاس يخص شاشة وحدة.

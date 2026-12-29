@@ -25,6 +25,11 @@ enum Route: Hashable {
     case historyDetails(UUID)
     case settings
 
+    /// بداية المسارات اللي تنتهي برد من الـ AI.
+    var usesAI: Bool {
+        self == .area || self == .message || self == .writeFree
+    }
+
     @ViewBuilder
     var destination: some View {
         switch self {

@@ -85,8 +85,6 @@ enum AppTheme: String, CaseIterable {
     // الحالات
     var danger: Color { color("Danger") }
     var onDanger: Color { self == .night ? top : onPrimary }
-    var success: Color { color("Success") }
-    var warning: Color { color("Warning") }
 
     // نقاط المشاعر
     var confusion: Color { color("Confusion") }

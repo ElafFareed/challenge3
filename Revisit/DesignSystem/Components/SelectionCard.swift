@@ -9,7 +9,8 @@ struct SelectionCard: View {
         var height: CGFloat {
             switch self {
             case .standard: 74
-            case .withIcon, .emotion: 93
+            case .withIcon: 93
+            case .emotion: 78
             case .row, .small: 56
             case .wide: 64
             case .tone: 52

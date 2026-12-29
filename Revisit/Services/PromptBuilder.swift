@@ -67,6 +67,17 @@ enum PromptBuilder {
         let rejectedCount = request.rejectedReadings?.count ?? 0
         request.rejectedReadings = nil
 
+        // المستخدم ما عرف شعوره: نقترح عليه مشاعر محتملة بدل ما نشرح شعور ما اختاره
+        let feelingIsUnknown = request.emotions.contains(AIReflectionRequest.unknownFeeling)
+        request.emotions.removeAll { $0 == AIReflectionRequest.unknownFeeling }
+
+        let feelingRule = feelingIsUnknown
+            ? """
+            لم يعرف المستخدم ماذا شعر، وهذا طبيعي.
+            اقترح في كل قراءة شعوراً محتملاً واحداً باسمه، مع سببه من الموقف، مثل: «ربما شعرت بالإحراج لأن ...».
+            """
+            : "اشرح سبباً محتملاً لما شعر به، ولا تكتفِ بإعادة ذكر الشعور أو الموقف."
+
         let readingRule = rejectedCount == 0
             ? "قدم من قراءة واحدة إلى قراءتين عند توفر سياق كافٍ."
             : "قدم قراءة واحدة فقط، من هذه الزاوية تحديداً: \(angle(after: rejectedCount))"
@@ -75,7 +86,7 @@ enum PromptBuilder {
         ساعد المستخدم على تأمل الموقف وفهم ما قد يكون أثر عليه.
         اربط كل قراءة بتفاصيل صرّح بها المستخدم.
         اكتب كل قراءة في جملة أو جملتين قصيرتين وبكلمات بسيطة.
-        اشرح سبباً محتملاً لما شعر به، ولا تكتفِ بإعادة ذكر الشعور أو الموقف.
+        \(feelingRule)
         \(readingRule)
         استخدم ملاحظات المستخدم إن وجدت.
         """

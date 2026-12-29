@@ -13,22 +13,29 @@ struct FeelingsView: View {
         StepScreen("ماذا شعرت وقتها؟", step: 4, choices: viewModel.choices, titleStyle: .largeTitle, onBack: isEditing ? cancelEditing : nil) {
             Text("اختر كل ما يناسب، حتى لو بدا متناقضًا.")
                 .appText(.body)
-            LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
-                ForEach(feelings, id: \.self) { feeling in
-                    SelectionCard(
-                        LocalizedStringKey(feeling),
-                        size: .emotion,
-                        isSelected: viewModel.feelings.contains(feeling)
-                    ) {
-                        viewModel.toggleFeeling(feeling)
+            VStack(spacing: AppSpacing.s) {
+                LazyVGrid(columns: twoColumns, spacing: AppSpacing.s) {
+                    ForEach(feelings, id: \.self) { feeling in
+                        card(feeling, size: .emotion)
                     }
                 }
+                card(AIReflectionRequest.unknownFeeling, size: .wide)
             }
         } bottom: {
             PrimaryButton(isEditing ? "حفظ والعودة للنتيجة" : "عرض ما فهمناه") {
                 if isEditing { router.pop(to: .result) } else { router.push(.result) }
             }
             .disabled(viewModel.feelings.isEmpty)
+        }
+    }
+
+    private func card(_ feeling: String, size: SelectionCard.Size) -> some View {
+        SelectionCard(
+            LocalizedStringKey(feeling),
+            size: size,
+            isSelected: viewModel.feelings.contains(feeling)
+        ) {
+            viewModel.toggleFeeling(feeling)
         }
     }
 

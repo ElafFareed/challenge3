@@ -135,4 +135,15 @@ struct ReflectionViewModelTests {
         #expect(viewModel.people == ["المشرف"])
         #expect(viewModel.details == "كلام")
     }
+
+    @Test func unknownFeelingStaysAlone() {
+        let viewModel = ReflectionViewModel()
+        viewModel.toggleFeeling("متوتر")
+
+        viewModel.toggleFeeling(AIReflectionRequest.unknownFeeling)
+        #expect(viewModel.feelings == [AIReflectionRequest.unknownFeeling])
+
+        viewModel.toggleFeeling("حزين")
+        #expect(viewModel.feelings == ["حزين"])
+    }
 }

@@ -65,7 +65,7 @@ struct SelectionCard: View {
             .frame(maxWidth: .infinity, minHeight: size.height, maxHeight: size == .small ? .infinity : nil)
             .selectable(isSelected, radius: size.radius)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ChoiceButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -98,6 +98,17 @@ extension View {
     /// خلفية وحد الخيار، حسب هل هو مختار أو لا.
     func selectable(_ isSelected: Bool, radius: CGFloat) -> some View {
         modifier(SelectableStyle(isSelected: isSelected, radius: radius))
+    }
+}
+
+/// زر الاختيارات: يبهت وقت الضغط فقط.
+/// النظام يحرّك كل شيء داخل الزر المضغوط، فلما يتغير حجم الخط ينزلق الزر وتتكرر كلمته.
+/// لذلك نوقف الحركة داخله، ويتغير مع باقي الصفحة.
+struct ChoiceButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .transaction { $0.animation = nil }
     }
 }
 

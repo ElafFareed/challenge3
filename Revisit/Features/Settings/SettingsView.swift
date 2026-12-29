@@ -81,7 +81,7 @@ struct SettingsView: View {
                     .accessibilityAddTraits(theme == option ? .isSelected : [])
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ChoiceButtonStyle())
         }
         .appCard()
     }

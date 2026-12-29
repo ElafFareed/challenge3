@@ -54,7 +54,7 @@ struct ResponseValidatorTests {
 
     // إذا القالب فيه غلط، النموذج ما يقدر يكتب شيء
     @Test func writingSchemasAreValidJSON() throws {
-        for schema in [PromptBuilder.emotionSchema, PromptBuilder.ideasSchema] {
+        for schema in [PromptBuilder.emotionSchema(.arabic), PromptBuilder.ideasSchema] {
             _ = try JSONSerialization.jsonObject(with: Data(schema.utf8))
         }
     }

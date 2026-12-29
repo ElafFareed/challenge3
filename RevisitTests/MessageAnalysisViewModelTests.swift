@@ -37,15 +37,15 @@ struct MessageAnalysisViewModelTests {
         ]
 
         #expect(messages.lastReceived == "تمام")
-        #expect(messages.forAI?.map(\.from) == ["المرسل", "أنت", "المرسل"])
-        #expect(messages.historyText == "وصلتني: وينك؟\nأنا: كنت مشغولة\nوصلتني: تمام")
+        #expect(messages.forAI(in: .arabic)?.map(\.from) == ["المرسل", "أنت", "المرسل"])
+        #expect(messages.historyText(in: .arabic) == "وصلتني: وينك؟\nأنا: كنت مشغولة\nوصلتني: تمام")
     }
 
     @Test func singleMessageIsNotAConversation() {
         let messages = [ChatMessage(isMine: false, text: "تمام"), ChatMessage(isMine: true)]
 
-        #expect(messages.forAI == nil)
-        #expect(messages.historyText == "تمام")
+        #expect(messages.forAI(in: .arabic) == nil)
+        #expect(messages.historyText(in: .arabic) == "تمام")
         // ردّي لحاله ما يكفي، لازم رسالة وصلتني
         #expect([ChatMessage(isMine: true, text: "تمام")].lastReceived == nil)
     }

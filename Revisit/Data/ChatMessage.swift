@@ -17,16 +17,20 @@ extension [ChatMessage] {
     var lastReceived: String? { written.last { !$0.isMine }?.trimmedText }
 
     /// المحادثة بالترتيب للـ AI. تكون nil إذا فيه رسالة واحدة فقط
-    var forAI: [AIChatLine]? {
-        written.count > 1
-            ? written.map { AIChatLine(from: $0.isMine ? "أنت" : "المرسل", text: $0.trimmedText) }
+    func forAI(in language: AppLanguage = .current) -> [AIChatLine]? {
+        let user = language == .arabic ? "أنت" : "You"
+        let sender = language == .arabic ? "المرسل" : "Sender"
+        return written.count > 1
+            ? written.map { AIChatLine(from: $0.isMine ? user : sender, text: $0.trimmedText) }
             : nil
     }
 
     /// المحادثة كنص واحد للسجل
-    var historyText: String {
+    func historyText(in language: AppLanguage = .current) -> String {
         guard written.count > 1 else { return written.first?.trimmedText ?? "" }
-        return written.map { ($0.isMine ? "أنا: " : "وصلتني: ") + $0.trimmedText }.joined(separator: "\n")
+        let me = language == .arabic ? "أنا: " : "Me: "
+        let them = language == .arabic ? "وصلتني: " : "Them: "
+        return written.map { ($0.isMine ? me : them) + $0.trimmedText }.joined(separator: "\n")
     }
 }
 

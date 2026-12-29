@@ -73,7 +73,7 @@ struct ReflectionRepositoryTests {
         let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: 12)))
         func text(daysAgo: Int) throws -> String {
             let date = try #require(calendar.date(byAdding: .day, value: -daysAgo, to: now))
-            return HistoryViewModel.dateText(date, now: now)
+            return HistoryViewModel.dateText(date, now: now, language: .arabic)
         }
 
         #expect(try text(daysAgo: 0) == "اليوم")
@@ -96,7 +96,7 @@ struct ReflectionRepositoryTests {
         let sessions = try repository.fetchAll()
         #expect(sessions.count == 1)
         #expect(sessions.first?.kind == .situation)
-        #expect(sessions.first?.context.contains("العمل") == true)
+        #expect(sessions.first?.context.contains(AppLanguage.current.text("العمل")) == true)
         #expect(sessions.first?.readings == viewModel.readings)
     }
 

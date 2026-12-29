@@ -16,6 +16,9 @@ struct AIMessageRequest: Codable, Sendable {
     var emotions: [String] = []
     var unclearParts: [String] = []
 
+    /// لغة الرد. ما نرسلها للنموذج، نختار فيها التعليمات فقط
+    var language = AppLanguage.current
+
     // MARK: - JSON Mapping
 
     enum CodingKeys: String, CodingKey {

@@ -25,6 +25,9 @@ struct AIReflectionRequest: Codable, Sendable {
     var rejectedReadings: [String]? = nil
     var userFeedback: String? = nil
 
+    /// لغة الرد. ما نرسلها للنموذج، نختار فيها التعليمات فقط
+    var language = AppLanguage.current
+
     // MARK: - JSON Mapping
 
     enum CodingKeys: String, CodingKey {

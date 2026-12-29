@@ -45,16 +45,21 @@ final class ReflectionViewModel {
 
     // الإجابة النهائية: اسم الخيار، أو اللي كتبه المستخدم. تكون nil إذا الخانة فاضية
     var areaAnswer: String? {
-        area == ReflectionArea.other ? written(otherArea) : area
+        area == ReflectionArea.other ? written(otherArea) : area.map(translated)
     }
 
     var situationAnswer: String? {
-        situation == ReflectionArea.otherSituation ? written(otherSituation) : situation
+        situation == ReflectionArea.otherSituation ? written(otherSituation) : situation.map(translated)
     }
 
     // المجال والموقف في سطر واحد: «العمل · تغيّرت الخطة فجأة»
     var choices: String {
         [areaAnswer, situationAnswer].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    // أسماء الخيارات محفوظة بالعربي، ونترجمها وقت العرض والحفظ والإرسال للـ AI
+    private func translated(_ name: String) -> String {
+        AppLanguage.current.text(name)
     }
 
     private func written(_ text: String) -> String? {
@@ -158,9 +163,10 @@ final class ReflectionViewModel {
         let request = AIReflectionRequest(
             whatHappened: situationAnswer ?? "",
             location: areaAnswer,
-            people: people.sorted(),
+            people: people.sorted().map(translated),
             spokenWords: details.isEmpty ? nil : details,
-            emotions: feelings.sorted(),
+            // «لا أعرف» تبقى مثل ما هي، لأن PromptBuilder يتعرف عليها
+            emotions: feelings.sorted().map { $0 == AIReflectionRequest.unknownFeeling ? $0 : translated($0) },
             rejectedReadings: readings.isEmpty ? nil : readings
         )
 
@@ -171,7 +177,7 @@ final class ReflectionViewModel {
             add(response)
         } catch {
             if Task.isCancelled { return }
-            errorMessage = "تعذّر تحليل الموقف. حاول مرة أخرى."
+            errorMessage = translated("تعذّر تحليل الموقف. حاول مرة أخرى.")
         }
 
         isLoading = false
@@ -210,7 +216,7 @@ final class ReflectionViewModel {
             ideas = response.ideas
         } catch {
             guard !isOutdated else { return }
-            ideasError = "تعذّر اقتراح الحلول. حاول مرة أخرى."
+            ideasError = translated("تعذّر اقتراح الحلول. حاول مرة أخرى.")
         }
 
         isLoadingIdeas = false
@@ -221,12 +227,16 @@ final class ReflectionViewModel {
         let known = feelings.subtracting([AIReflectionRequest.unknownFeeling]).sorted()
         let words = details.trimmingCharacters(in: .whitespacesAndNewlines)
         return [
-            "المكان: \(areaAnswer ?? "")",
-            "ما حدث: \(situationAnswer ?? "")",
-            people.isEmpty ? nil : "الموجودون: \(people.sorted().joined(separator: "، "))",
-            words.isEmpty ? nil : "ما قيل: «\(words)»",
-            known.isEmpty ? nil : "شعوري: \(known.joined(separator: "، "))"
+            "\(translated("المكان")): \(areaAnswer ?? "")",
+            "\(translated("ما حدث")): \(situationAnswer ?? "")",
+            people.isEmpty ? nil : "\(translated("الموجودون")): \(list(people.sorted()))",
+            words.isEmpty ? nil : "\(translated("ما قيل")): «\(words)»",
+            known.isEmpty ? nil : "\(translated("شعوري")): \(list(known))"
         ].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    private func list(_ names: [String]) -> String {
+        AppLanguage.current.list(names.map(translated))
     }
 
     private func clearIdeas() {
@@ -238,7 +248,7 @@ final class ReflectionViewModel {
     private func saveToHistory() {
         guard let situationAnswer else { return }
         let details = details.trimmingCharacters(in: .whitespacesAndNewlines)
-        let context = [areaAnswer].compactMap { $0 } + people.sorted() + feelings.sorted()
+        let context = [areaAnswer].compactMap { $0 } + (people.sorted() + feelings.sorted()).map(translated)
         do {
             try repository?.save(
                 id: sessionID,

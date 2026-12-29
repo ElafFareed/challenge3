@@ -87,6 +87,12 @@ enum PromptBuilder {
         let feelingIsUnknown = request.emotions.contains(AIReflectionRequest.unknownFeeling)
         request.emotions.removeAll { $0 == AIReflectionRequest.unknownFeeling }
 
+        if request.language == .english {
+            return try EnglishPrompts.reflection(
+                request, feelingIsUnknown: feelingIsUnknown, rejectedCount: rejectedCount
+            )
+        }
+
         let whyRule = feelingIsUnknown
             ? "لم يعرف المستخدم ماذا شعر، وهذا طبيعي. اقترح شعوراً محتملاً واحداً أو اثنين بالاسم، مع سبب كل شعور من الموقف."
             : "لماذا ربما أثّر فيه هذا الموقف؟ اربط كل مشاعره التي اختارها، حتى المتناقضة، بما حدث وبما قيل، واشرح ما وراءها."
@@ -143,6 +149,8 @@ enum PromptBuilder {
     static func message(
         _ request: AIMessageRequest
     ) throws -> String {
+
+        if request.language == .english { return try EnglishPrompts.message(request) }
 
         // مع المحادثة، يفهم النموذج آخر رسالة من سياقها
         let intro = request.conversation == nil
@@ -201,8 +209,9 @@ enum PromptBuilder {
         "خيبة أمل", "وحدة", "إرهاق", "تردد", "ذنب", "غيرة", "فرح", "ارتياح", "حماس", "فخر", "امتنان"
     ]
 
-    static var emotionSchema: String {
-        """
+    static func emotionSchema(_ language: AppLanguage) -> String {
+        let emotions = language == .english ? EnglishPrompts.emotions : emotions
+        return """
         {
           "type": "object",
           "properties": {
@@ -238,6 +247,8 @@ enum PromptBuilder {
     static func emotion(
         _ request: AIEmotionRequest
     ) throws -> String {
+
+        if request.language == .english { return try EnglishPrompts.emotion(request) }
 
         let task = """
         كتب المستخدم بنفسه ما حدث له. «أنا» في النص تعني المستخدم.
@@ -293,7 +304,9 @@ enum PromptBuilder {
         _ request: AIIdeasRequest
     ) throws -> String {
 
-        """
+        if request.language == .english { return try EnglishPrompts.ideas(request) }
+
+        return """
         كتب المستخدم موقفاً حدث له، وطلب أفكاراً عملية يجربها. «أنا» في النص تعني المستخدم.
 
         القواعد:
@@ -322,6 +335,8 @@ enum PromptBuilder {
     static func suggestedResponse(
         _ request: AISuggestedResponseRequest
     ) throws -> String {
+
+        if request.language == .english { return try EnglishPrompts.suggestedResponse(request) }
 
         let conversationRule = request.conversation == nil
             ? ""
@@ -445,7 +460,7 @@ enum PromptBuilder {
         """
     }
 
-    private static func json<T: Encodable>(_ request: T) throws -> String {
+    static func json<T: Encodable>(_ request: T) throws -> String {
 
         let encoder = JSONEncoder()
 

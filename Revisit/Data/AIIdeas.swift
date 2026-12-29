@@ -4,6 +4,8 @@ import Foundation
 struct AIIdeasRequest: Codable, Sendable {
     var freeText: String
     var reading: String   // القراءة المعروضة على الشاشة
+    /// لغة الرد. ما نرسلها للنموذج، نختار فيها التعليمات فقط
+    var language = AppLanguage.current
 
     enum CodingKeys: String, CodingKey {
         case freeText = "free_text"

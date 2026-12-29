@@ -6,6 +6,7 @@ struct HistoryView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var isSearching = false
     @FocusState private var searchIsFocused: Bool
@@ -65,11 +66,14 @@ struct HistoryView: View {
 
     // الكل، المسودات، المواقف، الرسائل، الكتابات
     private var filters: some View {
-        ScrollView(.horizontal) {
+        // الشريط يبدأ دايم من جهة لغة الجوال. لو التطبيق بلغة عكسها نقلب الشريط كله،
+        // ونقلب كل زر مرة ثانية عشان يرجع كلامه صحيح
+        let flip: CGFloat = phoneDirection == layoutDirection ? 1 : -1
+        return ScrollView(.horizontal) {
             HStack(spacing: AppSpacing.xs) {
-                filterChip("الكل", kind: nil)
+                filterChip("الكل", kind: nil).scaleEffect(x: flip)
                 ForEach(SessionKind.allCases, id: \.self) { kind in
-                    filterChip(kind.filterTitle, kind: kind)
+                    filterChip(kind.filterTitle, kind: kind).scaleEffect(x: flip)
                 }
             }
             .padding(.horizontal, AppSpacing.screenSide)
@@ -78,6 +82,8 @@ struct HistoryView: View {
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
         .fixedSize(horizontal: false, vertical: true)
+        .environment(\.layoutDirection, phoneDirection)
+        .scaleEffect(x: flip)
     }
 
     private func filterChip(_ title: LocalizedStringKey, kind: SessionKind?) -> some View {
@@ -110,7 +116,9 @@ struct HistoryView: View {
         List {
             Section {
                 ForEach(viewModel.visibleSessions, id: \.id) { session in
-                    Button { open(session) } label: { HistoryRow(session: session) }
+                    Button { open(session) } label: {
+                        HistoryRow(session: session).environment(\.layoutDirection, layoutDirection)
+                    }
                         .buttonStyle(.plain)
                         .swipeActions(edge: .trailing) {
                             Button("حذف", role: .destructive) { viewModel.delete(id: session.id) }
@@ -126,6 +134,13 @@ struct HistoryView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
+        .environment(\.layoutDirection, phoneDirection)
+    }
+
+    // List تمشي مع اتجاه الجوال، ولو أعطيناها اتجاه ثاني ينعكس كلامها كأنه في مراية.
+    // فنخليها على اتجاه الجوال، والسطور داخلها على اتجاه لغة التطبيق.
+    private var phoneDirection: LayoutDirection {
+        UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
     }
 
     // المسودة تنفتح للكتابة، والباقي ينفتح للقراءة

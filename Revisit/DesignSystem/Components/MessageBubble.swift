@@ -24,18 +24,13 @@ struct MessageBubble<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(isMine ? "ردّي" : "وصلتني")
-                .appText(.custom(13, .semiBold, 22))
-                .foregroundStyle(theme.muted)
-            content
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background {
-            shape.fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom))
-            shape.strokeBorder(theme.glassEdge.opacity(0.7), lineWidth: 1)
-        }
+        content
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background {
+                shape.fill(LinearGradient(colors: fill, startPoint: .top, endPoint: .bottom))
+                shape.strokeBorder(theme.glassEdge.opacity(0.7), lineWidth: 1)
+            }
     }
 }
 
@@ -64,7 +59,9 @@ struct ConversationView: View {
                 }
                 .padding(message.isMine ? .leading : .trailing, 44)
                 .frame(maxWidth: .infinity, alignment: message.isMine ? .trailing : .leading)
-                .accessibilityElement(children: .combine)
+                // الشكل يوضّح صاحب الرسالة للعين، وهذا يوضّحه لـ VoiceOver
+                .accessibilityElement()
+                .accessibilityLabel(message.isMine ? "ردّي: \(message.trimmedText)" : "وصلتني: \(message.trimmedText)")
             }
         }
         .fixedSize(horizontal: false, vertical: true)

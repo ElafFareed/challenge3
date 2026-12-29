@@ -6,6 +6,7 @@ struct AISuggestedResponseRequest: Codable, Sendable {
     // MARK: - Context
 
     var originalMessage: String? = nil
+    var conversation: [AIChatLine]? = nil
     var originalSituation: String? = nil
     var recipient: String? = nil
 
@@ -24,6 +25,7 @@ struct AISuggestedResponseRequest: Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case originalMessage = "original_message"
+        case conversation
         case originalSituation = "original_situation"
         case recipient
         case userIntention = "user_intention"

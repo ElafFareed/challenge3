@@ -58,19 +58,10 @@ struct GlassBackground: View {
 struct OptionBackground: View {
     let isSelected: Bool
     let radius: CGFloat
-    /// زاوية أصغر تحت، عشان البطاقة تشبه فقاعة رسالة.
-    var tailRadius: CGFloat?
 
     @Environment(\.appTheme) private var theme
 
-    private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: radius,
-            bottomLeadingRadius: radius,
-            bottomTrailingRadius: tailRadius ?? radius,
-            topTrailingRadius: radius
-        )
-    }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: radius) }
 
     private var fill: [Color] {
         isSelected

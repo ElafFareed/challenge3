@@ -103,11 +103,11 @@ struct ReflectionRepositoryTests {
     @Test func messageIsSavedOnce() async throws {
         let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero), repository: repository)
 
-        _ = try await viewModel.analyze("نحتاج نتكلم")
-        _ = try await viewModel.analyze("نحتاج نتكلم")
+        _ = try await viewModel.analyze([ChatMessage(isMine: false, text: "نحتاج نتكلم")])
+        _ = try await viewModel.analyze([ChatMessage(isMine: false, text: "نحتاج نتكلم")])
         #expect(try repository.fetchAll().count == 1)
 
-        _ = try await viewModel.analyze("رسالة ثانية")
+        _ = try await viewModel.analyze([ChatMessage(isMine: false, text: "رسالة ثانية")])
         #expect(try repository.fetchAll().count == 2)
     }
 

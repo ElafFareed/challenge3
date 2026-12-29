@@ -7,7 +7,7 @@ struct MessageAnalysisViewModelTests {
     @Test func emptyMessageIsNotAnalyzed() async throws {
         let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        let readings = try await viewModel.analyze("   ")
+        let readings = try await viewModel.analyze([ChatMessage(isMine: false, text: "   ")])
 
         #expect(readings.isEmpty)
     }
@@ -15,7 +15,7 @@ struct MessageAnalysisViewModelTests {
     @Test func analyzeReturnsReadings() async throws {
         let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        let readings = try await viewModel.analyze("بكرا أبي أكلمك بخصوص شغلك.")
+        let readings = try await viewModel.analyze([ChatMessage(isMine: false, text: "بكرا أبي أكلمك بخصوص شغلك.")])
 
         #expect(!readings.isEmpty)
     }
@@ -23,8 +23,30 @@ struct MessageAnalysisViewModelTests {
     @Test func suggestReplyReturnsText() async throws {
         let viewModel = MessageAnalysisViewModel(service: MockLLMService(delay: .zero))
 
-        let reply = try await viewModel.suggestReply(to: "بكرا أبي أكلمك.", tone: .firm)
+        let reply = try await viewModel.suggestReply(to: [ChatMessage(isMine: false, text: "بكرا أبي أكلمك.")], tone: .firm)
 
         #expect(!reply.isEmpty)
+    }
+
+    @Test func conversationKeepsOrderAndSpeakers() {
+        let messages = [
+            ChatMessage(isMine: false, text: "وينك؟"),
+            ChatMessage(isMine: true, text: "كنت مشغولة"),
+            ChatMessage(isMine: false, text: " تمام "),
+            ChatMessage(isMine: true, text: "  ") // فاضية، ما تنحسب
+        ]
+
+        #expect(messages.lastReceived == "تمام")
+        #expect(messages.forAI?.map(\.from) == ["المرسل", "أنت", "المرسل"])
+        #expect(messages.historyText == "وصلتني: وينك؟\nأنا: كنت مشغولة\nوصلتني: تمام")
+    }
+
+    @Test func singleMessageIsNotAConversation() {
+        let messages = [ChatMessage(isMine: false, text: "تمام"), ChatMessage(isMine: true)]
+
+        #expect(messages.forAI == nil)
+        #expect(messages.historyText == "تمام")
+        // ردّي لحاله ما يكفي، لازم رسالة وصلتني
+        #expect([ChatMessage(isMine: true, text: "تمام")].lastReceived == nil)
     }
 }

@@ -6,6 +6,7 @@ struct AIMessageRequest: Codable, Sendable {
     // MARK: - Message Context
 
     var message: String
+    var conversation: [AIChatLine]? = nil
     var sender: String? = nil
     var relationship: String? = nil
     var context: String? = nil
@@ -19,6 +20,7 @@ struct AIMessageRequest: Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case message
+        case conversation
         case sender
         case relationship
         case context

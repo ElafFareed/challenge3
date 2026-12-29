@@ -67,6 +67,7 @@ struct HomeView: View {
                             .scaleEffect(1.15)
                             .offset(x: 8, y: -10) // في العربي x الموجب يحرّك لليسار
                     }
+                    .mask(artFade)
                     .clipShape(.rect(cornerRadius: 42))
             }
             .background {
@@ -79,6 +80,20 @@ struct HomeView: View {
             .contentShape(.rect(cornerRadius: 42))
         }
         .buttonStyle(.plain)
+    }
+
+    /// في الليلي النص والرسمة كلهم فاتحين، فنخفّت الرسمة خلف النص عشان ينقرأ.
+    private var artFade: LinearGradient {
+        let isNight = theme == .night
+        return LinearGradient(
+            stops: [
+                .init(color: .black.opacity(isNight ? 0.85 : 1), location: 0),
+                .init(color: .black.opacity(isNight ? 0.7 : 1), location: 0.3),
+                .init(color: .black.opacity(isNight ? 0.12 : 1), location: 0.54)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 
     private func smallCard(

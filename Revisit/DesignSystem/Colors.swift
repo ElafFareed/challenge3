@@ -45,7 +45,7 @@ enum AppTheme: String, CaseIterable {
     var selected: Color { color("Selected") }
     var selectedTop: Color {
         switch self {
-        case .calm: Color(red: 0.890, green: 0.933, blue: 0.988)
+        case .calm: Color(red: 0.859, green: 0.900, blue: 0.953)
         case .ice: Color(red: 0.788, green: 0.898, blue: 1)
         case .night: Color(red: 0.255, green: 0.361, blue: 0.608)
         }
@@ -54,7 +54,7 @@ enum AppTheme: String, CaseIterable {
     /// المربع الصغير خلف أيقونة الخيار
     var iconTile: Color {
         switch self {
-        case .calm: Color(red: 0.882, green: 0.925, blue: 0.984)
+        case .calm: Color(red: 0.853, green: 0.893, blue: 0.947)
         case .ice: Color(red: 0.843, green: 0.922, blue: 1)
         case .night: Color(red: 0.208, green: 0.275, blue: 0.439)
         }

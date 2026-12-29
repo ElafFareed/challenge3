@@ -1,10 +1,21 @@
 import SwiftUI
 
+/// العربي بخط Noto Sans Arabic، والإنجليزي بخط النظام SF Pro.
 enum AppFontWeight: String {
     case regular = "NotoSansArabic-Regular"
     case medium = "NotoSansArabic-Medium"
     case semiBold = "NotoSansArabic-SemiBold"
     case bold = "NotoSansArabic-Bold"
+
+    /// نفس الوزن في خط النظام
+    var system: Font.Weight {
+        switch self {
+        case .regular: .regular
+        case .medium: .medium
+        case .semiBold: .semibold
+        case .bold: .bold
+        }
+    }
 }
 
 /// أنماط النصوص: الحجم، الوزن، ارتفاع السطر.
@@ -62,20 +73,32 @@ private struct AppTextModifier: ViewModifier {
     let style: AppTextStyle
     @Environment(\.appTextScale) private var scale
     @Environment(\.appWiderSpacing) private var widerSpacing
+    @Environment(\.locale) private var locale
+    // خط النظام بمقاس محدد ما يكبر مع إعداد الخط في الجوال، فنكبّره بهذا الرقم
+    @ScaledMetric(relativeTo: .body) private var phoneScale = 1.0
+
+    private var isEnglish: Bool { locale.language.languageCode == .english }
+
+    private var font: Font {
+        let size = style.size * scale
+        return isEnglish
+            ? .system(size: size * phoneScale, weight: style.weight.system)
+            : .custom(style.weight.rawValue, size: size, relativeTo: .body)
+    }
 
     private var lineFactor: Double {
         (style.lineHeight + (widerSpacing ? 5 : 0)) / style.size
     }
 
     // lineHeight يحط المسافة الزايدة تحت السطر، فيطلع الكلام مرفوع.
-    // ننزّله شوي عشان يصير في النص مثل Sketch. الرقم 0.7 مقاس على خط Noto.
+    // ننزّله شوي عشان يصير في النص مثل Sketch. الرقم مقاس على كل خط: 0.7 لـ Noto و0.6 لـ SF Pro.
     private var centering: Double {
-        (lineFactor / 2 - 0.7) * style.size * scale
+        (lineFactor / 2 - (isEnglish ? 0.6 : 0.7)) * style.size * scale
     }
 
     func body(content: Content) -> some View {
         content
-            .font(.custom(style.weight.rawValue, size: style.size * scale, relativeTo: .body))
+            .font(font)
             .lineHeight(.multiple(factor: lineFactor))
             .offset(y: centering)
     }

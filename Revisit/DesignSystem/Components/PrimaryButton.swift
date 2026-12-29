@@ -17,7 +17,6 @@ struct PrimaryButton: View {
         case primary, secondary, glass, brand, danger
         case selected // زجاجي أزرق بحد واضح
         case tile     // زجاجي صغير داخل البطاقات
-        case dashed   // حد متقطع، للزر اللي ما يشتغل بعد
     }
 
     let title: LocalizedStringKey
@@ -55,14 +54,13 @@ struct PrimaryButton: View {
                 case .glass: OptionBackground(isSelected: false, radius: 27)
                 case .selected: OptionBackground(isSelected: true, radius: 27)
                 case .tile: OptionBackground(isSelected: false, radius: 20)
-                case .dashed: DashedBackground()
                 default: RoundedRectangle(cornerRadius: 27).fill(fill)
                 }
             }
             .contentShape(.rect(cornerRadius: 27))
         }
         .buttonStyle(PressStyle())
-        .opacity(isEnabled || kind == .dashed ? 1 : 0.48)
+        .opacity(isEnabled ? 1 : 0.48)
     }
 
     private var isSmall: Bool { kind == .secondary || kind == .tile }
@@ -72,7 +70,6 @@ struct PrimaryButton: View {
         case .primary, .brand: theme.onPrimary
         case .secondary, .tile: theme.ink
         case .glass, .selected: theme.link
-        case .dashed: theme.muted
         case .danger: theme.onDanger
         }
     }
@@ -81,7 +78,7 @@ struct PrimaryButton: View {
         switch kind {
         case .primary: AnyShapeStyle(theme.primary)
         case .secondary: AnyShapeStyle(theme.secondary)
-        case .glass, .selected, .tile, .dashed: AnyShapeStyle(.clear)
+        case .glass, .selected, .tile: AnyShapeStyle(.clear)
         case .danger: AnyShapeStyle(theme.danger)
         case .brand: AnyShapeStyle(LinearGradient(
             colors: [Color(.brandBlue), Color(.brandAccent)],
@@ -96,17 +93,6 @@ struct PrimaryButton: View {
 private struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}
-
-/// خلفية فاتحة بحد متقطع.
-struct DashedBackground: View {
-    @Environment(\.appTheme) private var theme
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 27)
-            .fill(theme.surface)
-            .strokeBorder(theme.hint.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
     }
 }
 

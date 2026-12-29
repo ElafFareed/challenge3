@@ -98,7 +98,7 @@ struct MessageView: View {
         Spacer(minLength: 0)
 
         if !needsHelp {
-            PrimaryButton("اقرأ الرسالة", kind: isEmpty ? .dashed : .primary) { step = .loading }
+            PrimaryButton("اقرأ الرسالة") { step = .loading }
                 .disabled(isEmpty)
         }
     }

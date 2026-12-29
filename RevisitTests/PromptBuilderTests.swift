@@ -26,4 +26,12 @@ struct PromptBuilderTests {
         #expect(prompt.contains("أمثلة على الرد بنبرة \(tone.nameForAI)"))
         #expect(prompt.contains("وين الملف؟"))
     }
+
+    @Test func unknownFeelingAsksForSuggestions() throws {
+        let prompt = try PromptBuilder.reflection(
+            AIReflectionRequest(whatHappened: "تغيّرت الخطة", emotions: [AIReflectionRequest.unknownFeeling])
+        )
+        #expect(prompt.contains("شعوراً محتملاً واحداً"))
+        #expect(prompt.contains("\"emotions\":[]"))
+    }
 }

@@ -3,6 +3,9 @@ import Foundation
 /// Input sent to the AI service for situation reflection.
 struct AIReflectionRequest: Codable, Sendable {
 
+    /// خيار المستخدم إذا ما قدر يحدد شعوره
+    static let unknownFeeling = "لا أعرف ماذا أشعر"
+
     // MARK: - Situation Context
 
     var whatHappened: String

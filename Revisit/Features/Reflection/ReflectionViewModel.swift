@@ -80,9 +80,14 @@ final class ReflectionViewModel {
     }
     
     func toggleFeeling(_ feeling: String) {
+        let unknown = AIReflectionRequest.unknownFeeling
         if feelings.contains(feeling) {
             feelings.remove(feeling)
+        } else if feeling == unknown {
+            // «لا أعرف» لحالها، ما تجي مع شعور ثاني
+            feelings = [unknown]
         } else {
+            feelings.remove(unknown)
             feelings.insert(feeling)
         }
     }

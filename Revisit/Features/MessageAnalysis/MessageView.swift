@@ -95,9 +95,7 @@ struct MessageView: View {
 
         VStack(alignment: .leading, spacing: AppSpacing.s) {
             Text("الصق الرسالة أو اكتبها").appText(.bodyLarge)
-            ForEach($messages) { $message in
-                bubbleEditor($message)
-            }
+            ForEach(messages) { bubbleEditor($0) }
             if hasError {
                 Text("تعذّرت قراءة الرسالة. حاول مرة أخرى.")
                     .appText(.bodySecondary)
@@ -118,24 +116,25 @@ struct MessageView: View {
     }
 
     // فقاعة نكتب فيها، وجنبها زر الحذف
-    private func bubbleEditor(_ message: Binding<ChatMessage>) -> some View {
-        let id = message.wrappedValue.id
-        let isMine = message.wrappedValue.isMine
-        let isEmpty = message.wrappedValue.text.isEmpty
+    private func bubbleEditor(_ message: ChatMessage) -> some View {
+        let id = message.id
+        let isMine = message.isMine
+        let isEmpty = message.text.isEmpty
+        let text = text(of: id)
 
         return HStack(spacing: 0) {
             if isMine { deleteButton(id) }
             MessageBubble(isMine: isMine) {
                 HStack(alignment: .bottom, spacing: AppSpacing.xs) {
-                    TextField(isMine ? "ردّي" : "رسالة وصلتني", text: message.text, prompt: Text(verbatim: ""), axis: .vertical)
+                    TextField(isMine ? "ردّي" : "رسالة وصلتني", text: text, prompt: Text(verbatim: ""), axis: .vertical)
                         .appText(.custom(17, .regular, 29))
                         .fixedSize(horizontal: false, vertical: true)
                         .focused($writingID, equals: id)
-                        .returnKeyHidesKeyboard(text: message.text)
+                        .returnKeyHidesKeyboard(text: text)
                         .frame(maxWidth: .infinity, minHeight: isEmpty || writingID == id ? 58 : 29, alignment: .topLeading)
                     if isEmpty {
                         CircleIconButton(icon: "clipboard", label: "لصق", isLink: true) {
-                            if let text = UIPasteboard.general.string { message.wrappedValue.text = text }
+                            if let copied = UIPasteboard.general.string { text.wrappedValue = copied }
                         }
                     }
                 }
@@ -144,6 +143,17 @@ struct MessageView: View {
             .contentShape(.rect(cornerRadius: 24))
             .onTapGesture { writingID = id }
             if !isMine { deleteButton(id) }
+        }
+    }
+
+    // نوصل للنص برقم الفقاعة، مو بمكانها: الكيبورد يقرأ النص مرة أخيرة بعد الحذف،
+    // ولو كان بالمكان يطلع التطبيق لأن المكان ما عاد موجود.
+    private func text(of id: UUID) -> Binding<String> {
+        Binding {
+            messages.first { $0.id == id }?.text ?? ""
+        } set: { newText in
+            guard let place = messages.firstIndex(where: { $0.id == id }) else { return }
+            messages[place].text = newText
         }
     }
 
